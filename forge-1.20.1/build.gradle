@@ -1,0 +1,63 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.151'
+}
+apply from: rootProject.file('gradle/shared-code.gradle')
+
+base { archivesName = "${mod_id}-forge-1.20.1" }
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+// The code of 1.21.1, with the names of this version. What needs more than that has its own file in `src`.
+apply from: 'names.gradle'
+shareCode 'main', [[from: '../neoforge-1.21.1/src/main', names: names, edits: edits, skip: skip]]
+
+repositories {
+    maven { url = 'https://maven.blamejared.com/'; content { includeGroup 'mezz.jei' } }
+    maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
+}
+
+legacyForge {
+    version = "1.20.1-${forge_1201_version}"
+    parchment { mappingsVersion = '2023.09.03'; minecraftVersion = '1.20.1' }
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+            sourceSet project(':core').sourceSets.main
+        }
+    }
+    runs {
+        client { client() }
+        server { server() }
+    }
+}
+
+mixin {
+    add sourceSets.main, "${mod_id}.refmap.json"
+    config "${mod_id}.mixins.json"
+    config "${mod_id}.optional.mixins.json"
+}
+
+dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    implementation project(':core')
+    modCompileOnly "mezz.jei:jei-1.20.1-common-api:${jei_1201_version}"
+    modCompileOnly "mezz.jei:jei-1.20.1-forge-api:${jei_1201_version}"
+    modCompileOnly "maven.modrinth:jade:${jade_1201_forge}"
+}
+
+def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    def p = [mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version, mod_authors: mod_authors,
+             mod_description: mod_description, forge_version_range: '[47.1.3,)', jei_version_range: '[15,)']
+    inputs.properties p
+    expand p
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
+
+jar {
+    // Without this line the mixins only work in development.
+    manifest.attributes 'MixinConfigs': "${mod_id}.mixins.json,${mod_id}.optional.mixins.json"
+    from project(':core').sourceSets.main.output
+    from(rootProject.file('LICENSE')) { rename { "LICENSE_${mod_id}" } }
+}

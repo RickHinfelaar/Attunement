@@ -1,0 +1,11 @@
+// What the two Fabric modules have in common. `game` and `fabric_api_from` come from the module.
+processResources {
+    def p = [mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version, mod_authors: mod_authors,
+             mod_description: mod_description, minecraft: game, java: java.toolchain.languageVersion.get().asInt(), fabric_api: fabric_api_from]
+    inputs.properties p
+    filesMatching('fabric.mod.json') { expand p }
+}
+
+jar {
+    from(rootProject.file('LICENSE')) { rename { "LICENSE_${mod_id}" } }
+}

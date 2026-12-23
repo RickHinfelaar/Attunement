@@ -2,9 +2,19 @@
 
 Place a block and it slowly turns into another one. What it becomes can depend on the dimension, what is around it, the time, the weather, what you feed it and much more. Pack makers set it up with small JSON files, or with commands in the game.
 
-- Minecraft 1.21.1, NeoForge 21.1.200 or newer, Java 21. Needed on the server and on clients.
-- No other mods are required. JEI and Jade are optional.
+- Needed on the server and on clients. JEI and Jade are optional.
 - Only Attuned Stone changes by default. Ordinary blocks are left alone until you add a rule for them.
+
+## Download
+
+| Minecraft | Loader | Java | State | File |
+|---|---|---|---|---|
+| 1.21.1 | NeoForge 21.1.200 or newer | 21 | Release | [1.0.0](https://github.com/RickHinfelaar/Attunement/releases/tag/v1.0.0) |
+| 1.21.1 | Fabric, with Fabric API 0.116.0 or newer | 21 | Beta | [1.0.0 beta](https://github.com/RickHinfelaar/Attunement/releases/tag/v1.0.0-beta) |
+| 1.20.1 | Forge 47.1.3 or newer | 17 | Beta | [1.0.0 beta](https://github.com/RickHinfelaar/Attunement/releases/tag/v1.0.0-beta) |
+| 1.20.1 | Fabric, with Fabric API 0.92.2 or newer | 17 | Beta | [1.0.0 beta](https://github.com/RickHinfelaar/Attunement/releases/tag/v1.0.0-beta) |
+
+Pick the file for your Minecraft version and loader. Rules work the same in all of them, but 1.20.1 only has the blocks and items of that version. The beta versions pass the same automatic tests on a server, but what you see has had little or no testing by eye. [Tell us](https://github.com/RickHinfelaar/Attunement/issues) if something looks wrong.
 
 ## Quickstart
 
@@ -39,7 +49,9 @@ The [wiki](https://attunement.rickscreations.nl/) has every setting, rules to co
 ./gradlew build
 ```
 
-The jar is then in `neoforge-1.21.1/build/libs`. `core` holds the rules and has no Minecraft code in it. `neoforge-1.21.1` connects it to the game.
+Every version has its jar in its own folder, such as `neoforge-1.21.1/build/libs`. To build only one: `./gradlew :fabric-1.21.1:build`.
+
+`core` holds the rules and has no Minecraft code in it. `neoforge-1.21.1` connects it to the game. The other folders use that same code while they build. Their `names.gradle` lists what is different.
 
 ## License
 

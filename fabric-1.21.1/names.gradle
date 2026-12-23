@@ -1,0 +1,146 @@
+// How the code of NeoForge becomes that of Fabric, on the same Minecraft. See gradle/shared-code.gradle.
+// `loader` has small classes of the same shape as those of NeoForge, so most code only needs another import.
+def loader = 'nl.rickscreations.attunement.loader.'
+
+// Files that do not exist here: another one does the same.
+ext.skip = [
+    'nl/rickscreations/attunement/client/ClientEvents.java', // AttunementClient
+    'META-INF/',
+]
+
+// In every file, in this order.
+ext.names = [
+    'import net.neoforged.neoforge.common.ModConfigSpec;'            : "import ${loader}ModConfigSpec;",
+    'import net.neoforged.neoforge.event.level.BlockEvent;'          : "import ${loader}BlockEvent;",
+    'import net.neoforged.neoforge.event.level.BlockDropsEvent;'     : "import ${loader}BlockDropsEvent;",
+    'import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;': "import ${loader}RightClickBlock;",
+    'PlayerInteractEvent.RightClickBlock'                            : 'RightClickBlock',
+    'import net.neoforged.neoforge.common.util.FakePlayer;'          : 'import net.fabricmc.fabric.api.entity.FakePlayer;',
+    'import net.neoforged.neoforge.common.util.FakePlayerFactory;'   : "import ${loader}FakePlayerFactory;",
+    'import net.neoforged.fml.ModList;'                              : "import ${loader}Mods;",
+    'ModList.get().isLoaded('                                        : 'Mods.isLoaded(',
+    'import net.neoforged.fml.loading.FMLPaths;'                     : "import ${loader}Mods;",
+    'net.neoforged.fml.loading.FMLPaths.'                            : 'FMLPaths.',
+    'FMLPaths.CONFIGDIR.get()'                                       : 'Mods.configFolder()',
+    'FMLPaths.GAMEDIR.get()'                                         : 'Mods.gameFolder()',
+    // Fabric has no annotations for events, `LifecycleEvents` connects them.
+    'import net.neoforged.bus.api.EventPriority;\n'                  : '',
+    'import net.neoforged.bus.api.SubscribeEvent;\n'                 : '',
+    'import net.neoforged.fml.common.EventBusSubscriber;\n'          : '',
+    '@EventBusSubscriber(modid = Attunement.ID)\n'                   : '',
+    '    @SubscribeEvent(priority = EventPriority.LOWEST)\n'         : '',
+    '    @SubscribeEvent\n'                                          : '',
+    'chunk.getExistingData(Attunement.CHARGES).orElse(null)'         : 'ChunkData.existing(chunk)',
+    'chunk.getData(Attunement.CHARGES)'                              : 'ChunkData.of(chunk)',
+    '.getCraftingRemainingItem()'                                    : '.getRecipeRemainder()',
+    'SharedSuggestionProvider.suggestResource('                      : "${loader}Suggest.ids(",
+]
+
+// In one file. The build fails when 1.21.1 on NeoForge no longer has the text on the left.
+ext.edits = [
+    'attunement/IdNames.java': [
+        'import net.neoforged.neoforge.common.Tags;\n': '',
+        'f -> f.getFluidType().getDescription()': 'f -> f.defaultFluidState().createLegacyBlock().getBlock().getName()',
+        'Component.literal(ModList.get()\n                        .getModContainerById(id)\n                        .map(m -> m.getModInfo().getDisplayName())\n                        .orElse(readable(id)));': 'Component.literal(Mods.name(id, readable(id)));',
+        'Tags.getTagTranslationKey(': 'tagKey(',
+        '    /** The usual key, such as biome': '    /** The key that both loaders use, such as tag.item.c.ingots.iron. */\n    private static String tagKey(TagKey<?> tag) {\n        return "tag." + tag.registry().location().toShortLanguageKey().replace(\'/\', \'.\') + "." + tag.location().toLanguageKey().replace(\'/\', \'.\');\n    }\n\n    /** The usual key, such as biome',
+    ],
+    'command/Access.java': [
+        'import net.neoforged.neoforge.server.permission.PermissionAPI;\nimport net.neoforged.neoforge.server.permission.nodes.PermissionNode;\nimport net.neoforged.neoforge.server.permission.nodes.PermissionTypes;\nimport nl.rickscreations.attunement.Attunement;\n': 'import me.lucko.fabric.api.permissions.v0.Permissions;\n',
+        'PermissionNode<Boolean> USE = node("command"), EDIT = node("edit");': 'String USE = "attunement.command", EDIT = "attunement.edit";',
+        '    private static PermissionNode<Boolean> node(String name) {\n        return new PermissionNode<>(\n                Attunement.ID,\n                name,\n                PermissionTypes.BOOLEAN,\n                (player, id, context) -> player != null && player.hasPermissions(level()));\n    }\n\n': '',
+        'may(ServerPlayer p, PermissionNode<Boolean> node)': 'may(ServerPlayer p, String node)',
+        'PermissionAPI.getActivePermissionHandler() == null\n                ? p.hasPermissions(level())\n                : PermissionAPI.getPermission(p, node);': 'Permissions.check(p, node, level());',
+    ],
+    'engine/UseCounts.java': [
+        // Fabric API lets this be null for data of mods.
+        'new Factory<>(UseCounts::new, UseCounts::load)': 'new Factory<>(UseCounts::new, UseCounts::load, null)',
+    ],
+    'world/BlockView.java': [
+        '.getModifiedClimateSettings().downfall()': '.climateSettings.downfall()',
+    ],
+    'client/effect/ChargeParticles.java': [
+        '.setPos(s.pos)': '',
+    ],
+    'client/effect/ChargeSounds.java': [
+        '.getSoundType(level, s.pos, null)': '.getSoundType()',
+    ],
+    'client/render/Colors.java': [
+        '.getOriginalImage()': '.originalImage',
+    ],
+    'event/BreakEvents.java': [
+        'tool.getEnchantmentLevel(e.getLevel()': 'net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(e.getLevel()',
+        '.getHolderOrThrow(Enchantments.SILK_TOUCH))': '.getHolderOrThrow(Enchantments.SILK_TOUCH), tool)',
+    ],
+    'engine/ChunkCharges.java': [
+        'import net.neoforged.neoforge.attachment.IAttachmentHolder;\nimport net.neoforged.neoforge.attachment.IAttachmentSerializer;\n': '',
+        ' implements IAttachmentSerializer<CompoundTag, ChunkCharges>': '',
+        '        @Override\n        public ChunkCharges read(IAttachmentHolder holder,': '        public ChunkCharges read(Object holder,',
+        '        @Override\n        public CompoundTag write(': '        public CompoundTag write(',
+    ],
+    'engine/BlockHost.java': [
+        'import net.neoforged.neoforge.common.NeoForge;\n': '',
+        'NeoForge.EVENT_BUS.post(new AttunementEvent.Finish(level, pos, r.id, uuid(), level.getBlockState(pos)));': 'AttunementEvent.FINISH.invoker().finished(level, pos, r.id, uuid(), level.getBlockState(pos));',
+        'if (NeoForge.EVENT_BUS\n                .post(new AttunementEvent.Start(level, pos, r.id, uuid()))\n                .isCanceled()) return false;': 'if (!AttunementEvent.START.invoker().mayStart(level, pos, r.id, uuid())) return false;',
+    ],
+    'event/FeedEvents.java': [
+        '                || !e.getEntity().mayBuild()\n                || e.getUseBlock().isFalse()\n                || e.getUseItem().isFalse()) return;': '                || !e.getEntity().mayBuild()) return;',
+        '            e.setCancellationResult(InteractionResult.SUCCESS);\n': '',
+        'import net.minecraft.world.InteractionResult;\n': '',
+    ],
+    'event/Permission.java': [
+        'import net.neoforged.neoforge.common.util.BlockSnapshot;\n': 'import eu.pb4.common.protection.api.CommonProtection;\n',
+        'import net.neoforged.neoforge.event.EventHooks;\n': '',
+        'import net.minecraft.core.Direction;\n': '',
+        '!EventHooks.onBlockPlace(who, BlockSnapshot.create(level.dimension(), level, pos), Direction.UP)': 'CommonProtection.canPlaceBlock(level, pos, who.getGameProfile(), who)',
+    ],
+    'net/Net.java': [
+        'import net.neoforged.neoforge.network.PacketDistributor;\nimport net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;\nimport net.neoforged.neoforge.network.registration.PayloadRegistrar;\n': '',
+        'register(RegisterPayloadHandlersEvent e) {\n        PayloadRegistrar r = e.registrar("1");': 'register(Channel r) {',
+        'if (player.connection != null && player.connection.hasChannel(p)) PacketDistributor.sendToPlayer(player, p);': 'Channel.send(player, p);',
+    ],
+    'mixin/LevelChunkMixin.java': [
+        'LevelCharges.of(s).blockChanged(': '{\n            nl.rickscreations.attunement.event.ItemUse.changed(s, pos);\n            LevelCharges.of(s).blockChanged(',
+        'cir.getReturnValue(), state);': 'cir.getReturnValue(), state);\n        }',
+    ],
+    'mixin/MixinPlugin.java': [
+        'import net.neoforged.fml.loading.LoadingModList;\n': 'import net.fabricmc.loader.api.FabricLoader;\n',
+        'LoadingModList.get().getModFileById("sodium") == null ? List.of() : List.of("SodiumMeshingMixin")': 'FabricLoader.getInstance().isModLoaded("sodium") ? List.of("SodiumMeshingMixin") : List.of()',
+    ],
+    'mixin/SectionCompilerMixin.java': [
+        'Lnet/minecraft/client/renderer/SectionBufferBuilderPack;Ljava/util/List;)': 'Lnet/minecraft/client/renderer/SectionBufferBuilderPack;)',
+    ],
+    'mixin/SodiumMeshingMixin.java': [
+        // Players have other names for the classes of the game than development, and nothing translates this text.
+        'LevelSlice;getBlockState(III)Lnet/minecraft/world/level/block/state/BlockState;': 'LevelSlice;getBlockState',
+    ],
+    'client/render/BlockMesh.java': [
+        'import net.neoforged.neoforge.client.RenderTypeHelper;\nimport net.neoforged.neoforge.client.model.data.ModelData;\n': '',
+        '        ModelData data = model.getModelData(level, s.pos, state, ModelData.EMPTY);\n': '',
+        '        for (RenderType t : model.getRenderTypes(state, RandomSource.create(seed), data)) {\n            Capture c = new Capture(RenderTypeHelper.getMovingBlockRenderType(t), icon(level, s, state), out);\n            blocks.getModelRenderer()\n                    .tesselateBlock(\n                            level,\n                            model,\n                            state,\n                            s.pos,\n                            new PoseStack(),\n                            c,\n                            true,\n                            RandomSource.create(seed),\n                            seed,\n                            OverlayTexture.NO_OVERLAY,\n                            data,\n                            t);\n        }\n':
+        '        Capture c = new Capture(Models.moving(Models.layer(state)), icon(level, s, state), out);\n        blocks.getModelRenderer()\n                .tesselateBlock(\n                        level,\n                        model,\n                        state,\n                        s.pos,\n                        new PoseStack(),\n                        c,\n                        true,\n                        RandomSource.create(seed),\n                        seed,\n                        OverlayTexture.NO_OVERLAY);\n',
+        'getParticleIcon(model.getModelData(level, s.pos, state, ModelData.EMPTY))': 'getParticleIcon()',
+    ],
+    'client/render/ChargeRenderer.java': [
+        'import net.neoforged.neoforge.client.event.RenderLevelStageEvent;\n': 'import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;\n',
+        'render(RenderLevelStageEvent e)': 'render(WorldRenderContext e)',
+        'if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES\n                || ClientCharges': 'if (ClientCharges',
+        'e.getCamera()': 'e.camera()',
+        'e.getFrustum().isVisible(new AABB(s.pos))': '(e.frustum() == null || e.frustum().isVisible(new AABB(s.pos)))',
+        'e.getPartialTick()': 'e.tickCounter()',
+    ],
+    'client/scene/BlockPainter.java': [
+        'import net.neoforged.neoforge.client.model.data.ModelData;\n': '',
+        '        ModelData data = model.getModelData(level, pos, state, ModelData.EMPTY);\n': '',
+        '        int count = 0;\n        for (RenderType layer : model.getRenderTypes(state, RandomSource.create(seed), data)) {\n            Placed out = new Placed(buffers.getBuffer(onScreen(layer, alpha)), null, alpha);\n            blocks.getModelRenderer()\n                    .tesselateBlock(\n                            level,\n                            model,\n                            state,\n                            pos,\n                            pose,\n                            out,\n                            // A see-through block in front would otherwise show holes behind it.\n                            false,\n                            RandomSource.create(seed),\n                            seed,\n                            OverlayTexture.NO_OVERLAY,\n                            data,\n                            layer);\n            count += out.count;\n        }\n        return count;\n':
+        '        RenderType layer = nl.rickscreations.attunement.client.render.Models.layer(state);\n        Placed out = new Placed(buffers.getBuffer(onScreen(layer, alpha)), null, alpha);\n        blocks.getModelRenderer()\n                .tesselateBlock(\n                        level,\n                        model,\n                        state,\n                        pos,\n                        pose,\n                        out,\n                        // A see-through block in front would otherwise show holes behind it.\n                        false,\n                        RandomSource.create(seed),\n                        seed,\n                        OverlayTexture.NO_OVERLAY);\n        return out.count;\n',
+    ],
+]
+
+// The settings screen of 1.20.1, which has no screen of the loader either.
+ext.screenEdits = [
+    'client/SettingsScreen.java': [
+        '        renderBackground(g);\n': '',
+        'super(mc, width, height, 32, height - 36, ROW);': 'super(mc, width, height - 68, 32, ROW);',
+    ],
+]

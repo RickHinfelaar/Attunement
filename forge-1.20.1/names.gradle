@@ -1,0 +1,133 @@
+// How the code of 1.21.1 on NeoForge becomes that of 1.20.1 on Forge. See gradle/shared-code.gradle.
+
+// Files that do not exist here: another one does the same.
+ext.skip = [
+    'nl/rickscreations/attunement/mixin/MixinPlugin.java', // attunement.optional.mixins.json
+    'nl/rickscreations/attunement/mixin/SectionCompilerMixin.java', // ChunkRebuildMixin
+    'nl/rickscreations/attunement/mixin/SodiumMeshingMixin.java',
+    'attunement.mixins.json',
+    'data/minecraft/',
+    'data/attunement/loot_table/',
+    'data/attunement/recipe/',
+]
+
+// In every file, in this order.
+ext.names = [
+    'net.neoforged.neoforge.common.ModConfigSpec'     : 'net.minecraftforge.common.ForgeConfigSpec',
+    'ModConfigSpec'                                   : 'ForgeConfigSpec',
+    'net.neoforged.neoforge.common.NeoForge'          : 'net.minecraftforge.common.MinecraftForge',
+    'NeoForge.EVENT_BUS'                              : 'MinecraftForge.EVENT_BUS',
+    'net.neoforged.fml.common.EventBusSubscriber'     : 'net.minecraftforge.fml.common.Mod.EventBusSubscriber',
+    'net.neoforged.neoforge.'                         : 'net.minecraftforge.',
+    'net.neoforged.bus.api'                           : 'net.minecraftforge.eventbus.api',
+    'net.neoforged.'                                  : 'net.minecraftforge.',
+    'ResourceLocation.parse('                         : 'new ResourceLocation(',
+    'ResourceLocation.fromNamespaceAndPath('          : 'new ResourceLocation(',
+    '.stream().map(ResourceLocation::parse)'          : '.stream().map(ResourceLocation::new)',
+    'chunk.getExistingData(Attunement.CHARGES).orElse(null)': 'ChunkData.of(chunk)',
+    'chunk.getData(Attunement.CHARGES)'               : 'ChunkData.of(chunk)',
+    '.hasInfiniteMaterials()'                         : '.getAbilities().instabuild',
+    'Math.clamp('                                     : 'net.minecraft.util.Mth.clamp(',
+]
+
+// In one file. The build fails when 1.21.1 no longer has the text on the left.
+ext.edits = [
+    'attunement/Texts.java': [
+        '        return switch (o) {\n            case Text text -> of(text);\n            case Names names -> IdNames.of(names);\n            case Number n -> n;\n            default -> String.valueOf(o);\n        };\n':
+        '        if (o instanceof Text text) return of(text);\n        if (o instanceof Names names) return IdNames.of(names);\n        return o instanceof Number ? o : String.valueOf(o);\n',
+    ],
+    'attunement/IdNames.java': [
+        'import net.neoforged.neoforge.common.Tags;\n': '',
+        'return parts.reversed().stream()': 'java.util.Collections.reverse(parts);\n        return parts.stream()',
+        // The game cannot name tags here, but a resource pack may have the names that newer versions use.
+        'Tags.getTagTranslationKey(': 'tagKey(',
+        '    /** The usual key, such as biome': '    private static String tagKey(TagKey<?> tag) {\n        return "tag." + tag.registry().location().getPath() + "." + tag.location().toLanguageKey().replace(\'/\', \'.\');\n    }\n\n    /** The usual key, such as biome',
+    ],
+    'net/Net.java': [
+        'import net.minecraft.network.codec.StreamCodec;\nimport net.minecraft.network.protocol.common.custom.CustomPacketPayload;\n': '',
+        'import net.neoforged.neoforge.network.PacketDistributor;\nimport net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;\nimport net.neoforged.neoforge.network.registration.PayloadRegistrar;\n': '',
+        'register(RegisterPayloadHandlersEvent e) {\n        PayloadRegistrar r = e.registrar("1");': 'register(Channel r) {',
+        'if (player.connection != null && player.connection.hasChannel(p)) PacketDistributor.sendToPlayer(player, p);': 'Channel.send(player, p);',
+    ],
+    'engine/ChunkCharges.java': [
+        'import net.neoforged.neoforge.attachment.IAttachmentHolder;\nimport net.neoforged.neoforge.attachment.IAttachmentSerializer;\n': '',
+        ' implements IAttachmentSerializer<CompoundTag, ChunkCharges>': '',
+        '        @Override\n        public ChunkCharges read(IAttachmentHolder holder,': '        public ChunkCharges read(Object holder,',
+        '        @Override\n        public CompoundTag write(': '        public CompoundTag write(',
+    ],
+    'engine/UseCounts.java': [
+        'import net.minecraft.core.HolderLookup;\n': '',
+        '.computeIfAbsent(new Factory<>(UseCounts::new, UseCounts::load), "attunement_uses")': '.computeIfAbsent(UseCounts::load, UseCounts::new, "attunement_uses")',
+        'load(CompoundTag tag, HolderLookup.Provider p)': 'load(CompoundTag tag)',
+        'save(CompoundTag tag, HolderLookup.Provider p)': 'save(CompoundTag tag)',
+    ],
+    'engine/BlockHost.java': [
+        '                .post(new AttunementEvent.Start(level, pos, r.id, uuid()))\n                .isCanceled()) return false;': '                .post(new AttunementEvent.Start(level, pos, r.id, uuid()))) return false;',
+        'MobEffectInstance(e, ticks': 'MobEffectInstance(e.value(), ticks',
+        '.getHolder(id)\n': '.getHolder(ResourceKey.create(Registries.SOUND_EVENT, id))\n',
+        '.getHolder(ResourceLocation.parse(id))': '.getHolder(ResourceKey.create(Registries.MOB_EFFECT, new ResourceLocation(id)))',
+        'import net.minecraft.core.registries.BuiltInRegistries;\n': 'import net.minecraft.core.registries.BuiltInRegistries;\nimport net.minecraft.core.registries.Registries;\nimport net.minecraft.resources.ResourceKey;\n',
+    ],
+    'event/FeedEvents.java': [
+        'e.getUseBlock().isFalse()': 'e.getUseBlock() == net.minecraftforge.eventbus.api.Event.Result.DENY',
+        'e.getUseItem().isFalse()': 'e.getUseItem() == net.minecraftforge.eventbus.api.Event.Result.DENY',
+    ],
+    'event/Permission.java': [
+        'import net.neoforged.neoforge.event.EventHooks;': 'import net.minecraftforge.event.ForgeEventFactory;',
+        'EventHooks.onBlockPlace': 'ForgeEventFactory.onBlockPlace',
+    ],
+    'config/CommonConfig.java': [
+        '                        () -> "minecraft:overworld",\n': '',
+        '                        () -> "minecraft:the_end",\n': '',
+    ],
+    'world/PlayerFacts.java': [
+        'import net.minecraft.world.scores.ReadOnlyScoreInfo;\n': '',
+        'getAdvancements().get(ResourceLocation.parse(id))': 'getAdvancements().getAdvancement(new ResourceLocation(id))',
+        '.map(MobEffectInstance::getEffect)': '.map(e -> net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.wrapAsHolder(e.getEffect()))',
+        'import net.minecraft.world.effect.MobEffectInstance;\n': '',
+        '        ReadOnlyScoreInfo s = x == null ? null : p.getScoreboard().getPlayerScoreInfo(p, x);\n        return s == null ? null : s.value();': '        return x == null || !p.getScoreboard().hasPlayerScore(p.getScoreboardName(), x)\n                ? null\n                : (Integer) p.getScoreboard().getOrCreatePlayerScore(p.getScoreboardName(), x).getScore();',
+    ],
+    'client/render/BlockMesh.java': [
+        'implements VertexConsumer': 'implements Corners',
+        'VertexConsumer.super.putBulkData': 'Corners.super.putBulkData',
+        'void draw(PoseStack.Pose pose, VertexConsumer c,': 'void draw(PoseStack.Pose pose, Pen c,',
+    ],
+    'client/render/ChargeRenderer.java': [
+        'e.getPartialTick().getGameTimeDeltaPartialTick(false)': 'e.getPartialTick()',
+        // Here the turn of the camera is in the pose of the event, and not in that of the whole picture.
+        'PoseStack pose = new PoseStack();\n': 'PoseStack pose = e.getPoseStack();\n        pose.pushPose();\n',
+        '        buffers.endBatch();\n    }': '        buffers.endBatch();\n        pose.popPose();\n    }',
+        'buffers.getBuffer(layer)': 'Pen.textured(buffers.getBuffer(layer))',
+        'buffers.getBuffer(GlowType.GLOW)': 'Pen.colored(buffers.getBuffer(GlowType.GLOW))',
+        'import com.mojang.blaze3d.vertex.VertexConsumer;\n': '',
+        'VertexConsumer c': 'Pen c',
+    ],
+    'client/scene/SceneView.java': [
+        'import com.mojang.blaze3d.vertex.VertexConsumer;\n': '',
+        'VertexConsumer c = BlockPainter.buffers().getBuffer(RenderType.debugQuads());': 'Pen c = Pen.colored(BlockPainter.buffers().getBuffer(RenderType.debugQuads()));',
+        'VertexConsumer c': 'Pen c',
+        'import nl.rickscreations.attunement.Texts;\n': 'import nl.rickscreations.attunement.Texts;\nimport nl.rickscreations.attunement.client.render.Pen;\nimport nl.rickscreations.attunement.client.render.Poses;\n',
+        'pose.mulPose(new Matrix4f(at).mul(camera()));': 'Poses.mul(pose, new Matrix4f(at).mul(camera()));',
+    ],
+    'client/scene/BlockPainter.java': [
+        'import com.mojang.blaze3d.vertex.ByteBufferBuilder;': 'import com.mojang.blaze3d.vertex.BufferBuilder;',
+        'own.mulPose(pose.last().pose());': 'nl.rickscreations.attunement.client.render.Poses.mul(own, pose.last().pose());',
+        'new ByteBufferBuilder(RenderType.SMALL_BUFFER_SIZE)': 'new BufferBuilder(RenderType.SMALL_BUFFER_SIZE)',
+    ],
+    'client/effect/ChargeParticles.java': [
+        '.parse(level.registryAccess().createSerializationContext(JsonOps.INSTANCE), x)': '.parse(JsonOps.INSTANCE, OldParticles.of(x))',
+    ],
+    'command/Access.java': [
+        's.isSilent()': '((nl.rickscreations.attunement.mixin.CommandSourceAccess) s).attunement$silent()',
+    ],
+    'world/BlockView.java': [
+        '        return level.structureManager()\n                .getStructureWithPieceAt(\n                        pos, h -> tag ? h.is(Tags.of(Registries.STRUCTURE, id)) : h.is(ResourceLocation.parse(id)))\n                .isValid();':
+        '        var all = level.structureManager();\n        return (tag\n                        ? all.getStructureWithPieceAt(pos, Tags.of(Registries.STRUCTURE, id))\n                        : all.getStructureWithPieceAt(\n                                pos,\n                                net.minecraft.resources.ResourceKey.create(\n                                        Registries.STRUCTURE, new ResourceLocation(id))))\n                .isValid();',
+    ],
+    'compat/jei/JeiPages.java': [
+        'runtime.getGuiRuntime()': 'runtime',
+    ],
+    'compat/jei/Stacks.java': [
+        'getDefaultMaxStackSize()': 'getMaxStackSize()',
+    ],
+]

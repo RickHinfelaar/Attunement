@@ -1,0 +1,64 @@
+// Lets a module use the code of another one, so every version runs the same code and a fix lands everywhere.
+//
+//   shareCode 'main', [[
+//       from : '../neoforge-1.21.1/src/main',
+//       names: ['old name': 'new name'],                       // in every Java file, in this order
+//       edits: ['some/File.java': ['old text': 'new text']],   // in one file. Fails when the old text is not there
+//       skip : ['some/Other.java', 'or/a/folder/'],
+//       only : ['some/Third.java'],                             // nothing else
+//       data : ['old_block': 'other_block'],                   // in every JSON file
+//       paths: ['old/folder/': 'new/folder/'],                 // where files go
+//   ]]
+//
+// A file in the module's own `src` takes the place of the shared one with the same path. When there are more sources,
+// the first one that has a file wins. The result is in `build/shared` and is compiled with the module's own code.
+ext.shareCode = { String set, List<Map> sources ->
+    ['java', 'resources'].each { kind ->
+        def own = file("src/${set}/${kind}")
+        def target = layout.buildDirectory.dir("shared/${set}/${kind}")
+        def task = tasks.register("share${set.capitalize()}${kind.capitalize()}") {
+            sources.each { inputs.files(fileTree("${it.from}/${kind}")).withPathSensitivity(PathSensitivity.RELATIVE) }
+            inputs.files(fileTree(own)).withPathSensitivity(PathSensitivity.RELATIVE)
+            inputs.property 'changes', sources.collect { [it.names, it.edits, it.skip, it.only, it.data, it.paths].toString() }
+            outputs.dir target
+            outputs.cacheIf { true }
+            doLast {
+                File out = target.get().asFile
+                project.delete out
+                sources.each { source ->
+                    File folder = file("${source.from}/${kind}")
+                    Set<String> edited = [] as Set
+                    if (folder.exists()) folder.eachFileRecurse(groovy.io.FileType.FILES) { f ->
+                        String path = folder.toPath().relativize(f.toPath()).toString().replace('\\', '/')
+                        boolean skip = source.skip?.any { path == it || it.endsWith('/') && path.startsWith(it) } || source.only && !(path in source.only)
+                        source.paths?.each { was, now -> path = path.replace(was, now) }
+                        File to = new File(out, path)
+                        if (skip || to.exists() || new File(own, path).exists()) return
+                        to.parentFile.mkdirs()
+                        if (kind != 'java' && !(source.data && path.endsWith('.json'))) { to.bytes = f.bytes; return }
+                        String text = f.getText('UTF-8').replace('\r\n', '\n')
+                        if (kind != 'java') {
+                            source.data.each { was, now -> text = text.replace(was, now) }
+                            to.setText(text, 'UTF-8')
+                            return
+                        }
+                        source.edits?.findAll { path.endsWith(it.key) }?.each { name, changes ->
+                            edited << name
+                            changes.each { was, now ->
+                                if (!text.contains(was)) throw new GradleException("${f} no longer has the text that ${project.name} changes: ${was}")
+                                text = text.replace(was, now)
+                            }
+                        }
+                        source.names?.each { was, now -> text = text.replace(was, now) }
+                        to.setText(text, 'UTF-8')
+                    }
+                    if (kind == 'java' && source.edits) {
+                        def left = source.edits.keySet() - edited
+                        if (left) throw new GradleException("${project.name} changes files that it does not use: ${left}")
+                    }
+                }
+            }
+        }
+        sourceSets[set][kind].srcDir task
+    }
+}

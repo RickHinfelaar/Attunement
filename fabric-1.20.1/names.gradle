@@ -1,0 +1,88 @@
+// How the code becomes that of Fabric on 1.20.1: what Fabric does differently, and what 1.20.1 does differently, are
+// both written down already. Only where the two meet something is added here.
+def of = { String module, List<String> parts ->
+    apply from: "../${module}/names.gradle"
+    parts.collectEntries { [it, project.ext[it]] }
+}
+def parts = ['skip', 'names', 'edits']
+Map fabric = of('fabric-1.21.1', parts), old = of('forge-1.20.1', parts)
+
+// The names that belong to the version and not to Forge.
+def oldNames = [
+    'ResourceLocation.parse('                : 'new ResourceLocation(',
+    'ResourceLocation.fromNamespaceAndPath(' : 'new ResourceLocation(',
+    'ResourceLocation.withDefaultNamespace(' : 'new ResourceLocation(',
+    '.stream().map(ResourceLocation::parse)' : '.stream().map(ResourceLocation::new)',
+    '.hasInfiniteMaterials()'                : '.getAbilities().instabuild',
+    'Math.clamp('                            : 'net.minecraft.util.Mth.clamp(',
+]
+// Files where Forge differs, but 1.20.1 does not, or where only a part of the changes is for the version.
+def onlyForge = ['event/FeedEvents.java', 'event/Permission.java', 'config/CommonConfig.java', 'engine/ChunkCharges.java',
+                 'net/Net.java', 'command/Access.java']
+// Fabric has its own way for these.
+def forVersion = { Map m -> m?.findAll { was, now -> !was.contains('Capabilities') && !was.contains('AttunementEvent') } ?: [:] }
+
+def join = { Map a, Map b, List<String> drop, Map own ->
+    Map all = [:]
+    (a.keySet() + b.keySet() + own.keySet()).each { f ->
+        if (f in drop) return
+        all[f] = (f in onlyForge ? [:] : forVersion(b[f])) + (a[f] ?: [:]) + (own[f] ?: [:])
+    }
+    all
+}
+
+ext.skip = fabric.skip + old.skip.findAll { !it.endsWith('MixinPlugin.java') } + ['nl/rickscreations/attunement/event/BreakEvents.java']
+ext.names = fabric.names + oldNames
+// Files that this version, or Fabric, has in full.
+def replaced = ['event/BreakEvents.java', 'mixin/SectionCompilerMixin.java', 'mixin/SodiumMeshingMixin.java']
+fabric.edits['attunement/IdNames.java'] = fabric.edits['attunement/IdNames.java'].findAll { !(it.key in old.edits['attunement/IdNames.java']) }
+fabric.edits['engine/UseCounts.java'] = [:]
+ext.edits = join(fabric.edits, old.edits, replaced, [
+    'net/Net.java': ['import net.minecraft.network.codec.StreamCodec;\nimport net.minecraft.network.protocol.common.custom.CustomPacketPayload;\n': ''],
+    'client/render/BlockMesh.java': [
+        // Only Forge has the transparency here.
+        '                float b,\n                float a,\n                int[] light,': '                float b,\n                int[] light,',
+        'brightness, r, g, b, a, light': 'brightness, r, g, b, light',
+    ],
+    'client/render/ChargeRenderer.java': ['e.tickCounter()': 'e.tickDelta()', 'e.getPoseStack()': 'e.matrixStack()'],
+    'command/Access.java': ['s.isSilent()': '((nl.rickscreations.attunement.mixin.CommandSourceAccess) s).attunement$silent()'],
+])
+
+// For the files of Fabric on 1.21.1.
+ext.fabricEdits = [
+    'client/AttunementClient.java': [
+        'import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientWorldEvents;\n': '',
+        // ClientLevelMixin does this.
+        '        ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((mc, now) -> changed(now));\n': '',
+        'private static void changed(': 'public static void changed(',
+        '                r.type(), (p, context) -> r.action().accept(p));': '                r.type().id(), (mc, connection, from, answer) -> {\n                    // The buffer is gone after this, so read it before the game gets to it.\n                    P p = r.codec().decode(from);\n                    mc.execute(() -> r.action().accept(p));\n                });',
+        'import net.minecraft.network.protocol.common.custom.CustomPacketPayload;\n': 'import nl.rickscreations.attunement.net.CustomPacketPayload;\n',
+    ],
+    'event/LifecycleEvents.java': [
+        'if (l.tickRateManager().runsNormally()) c.tick();': 'c.tick();',
+        // Here the mixin asks for the drops itself.
+        '    /** The normal drops, or what the rule says in their place. */\n    public static List<ItemStack> drops(\n            List<ItemStack> normal, ServerLevel level, BlockPos pos, BlockEntity block, ItemStack tool) {\n        List<ItemEntity> items = new ArrayList<>();\n        for (ItemStack s : normal) items.add(new ItemEntity(level, pos.getX(), pos.getY(), pos.getZ(), s));\n        BreakEvents.drops(new BlockDropsEvent(level, pos, block, tool, items));\n        return items.stream().map(ItemEntity::getItem).toList();\n    }\n\n': '',
+        'import nl.rickscreations.attunement.loader.BlockDropsEvent;\n': '',
+    ],
+    'mixin/BlockDropsMixin.java': [
+        'LifecycleEvents.drops(': 'BlockDrops.of(',
+        'event.LifecycleEvents;': 'event.BlockDrops;',
+    ],
+    'mixin/ChunkSerializerMixin.java': [
+        '            RegionStorageInfo info,\n': '',
+        'import net.minecraft.world.level.chunk.storage.RegionStorageInfo;\n': '',
+    ],
+    'client/ClientCommand.java': [:],
+]
+// For the files of Forge.
+ext.forgeNames = [
+    'import net.minecraftforge.common.util.FakePlayer;'             : 'import net.fabricmc.fabric.api.entity.FakePlayer;',
+    'import net.minecraftforge.event.level.BlockEvent;'             : 'import nl.rickscreations.attunement.loader.BlockEvent;',
+    'import net.minecraftforge.eventbus.api.SubscribeEvent;\n'      : '',
+    'import net.minecraftforge.fml.common.Mod;\n'                   : '',
+    '@Mod.EventBusSubscriber(modid = Attunement.ID)\n'              : '',
+    'import nl.rickscreations.attunement.Attunement;\n'             : '',
+    '    @SubscribeEvent\n'                                         : '',
+    'net.minecraftforge.common.ForgeConfigSpec'                     : 'nl.rickscreations.attunement.loader.ModConfigSpec',
+    'ForgeConfigSpec'                                               : 'ModConfigSpec',
+]

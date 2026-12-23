@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "package": "nl.rickscreations.attunement.mixin",
+  "plugin": "nl.rickscreations.attunement.mixin.MixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "minVersion": "0.8",
+  "mixins": [
+    "BlockDropsMixin",
+    "BlockItemMixin",
+    "BlockLightEngineMixin",
+    "ChunkChargesMixin",
+    "ChunkSenderMixin",
+    "ChunkSerializerMixin",
+    "CommandSourceAccess",
+    "ItemStackMixin",
+    "LevelChunkMixin",
+    "PlayerListMixin"
+  ],
+  "client": ["ChunkRebuildMixin", "ClientLevelMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

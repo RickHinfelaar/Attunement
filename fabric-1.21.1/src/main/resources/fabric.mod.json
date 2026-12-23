@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": ["${mod_authors}"],
+  "license": "${mod_license}",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["nl.rickscreations.attunement.Attunement"],
+    "client": ["nl.rickscreations.attunement.client.AttunementClient"],
+    "modmenu": ["nl.rickscreations.attunement.client.ModMenu"],
+    "jei_mod_plugin": ["nl.rickscreations.attunement.compat.jei.JeiPages"],
+    "jade": ["nl.rickscreations.attunement.compat.jade.JadeTooltip"]
+  },
+  "mixins": ["${mod_id}.mixins.json"],
+  "accessWidener": "${mod_id}.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.16.14",
+    "minecraft": "${minecraft}",
+    "java": ">=${java}",
+    "fabric-api": ">=${fabric_api}"
+  },
+  "suggests": {
+    "modmenu": "*",
+    "jei": "*",
+    "jade": "*"
+  }
+}

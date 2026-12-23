@@ -2,7 +2,7 @@
 
 ## 1.0.0
 
-First release, for Minecraft 1.21.1 on NeoForge.
+First release, for Minecraft 1.21.1 on NeoForge. The versions for Fabric 1.21.1, Forge 1.20.1 and Fabric 1.20.1 are in beta.
 
 - Placed blocks charge and turn into other blocks, by JSON rules in `config/attunement` or a data pack.
 - Conditions, feeding, boosters, stages, limits, actions, and what happens when a block is broken halfway.

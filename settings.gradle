@@ -1,5 +1,13 @@
-pluginManagement { repositories { gradlePluginPortal() } }
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        maven { url = 'https://maven.fabricmc.net/'; content { includeGroup 'fabric-loom'; includeGroupByRegex 'net\\.fabricmc.*' } }
+    }
+}
 plugins { id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0' }
 rootProject.name = 'attunement'
 include 'core'          // rules, matching, timing, state machine. No Minecraft imports.
 include 'neoforge-1.21.1' // thin platform layer. Future targets sit next to it.
+include 'forge-1.20.1'
+include 'fabric-1.21.1'
+include 'fabric-1.20.1'

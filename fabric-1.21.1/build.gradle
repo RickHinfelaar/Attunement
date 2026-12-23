@@ -1,0 +1,57 @@
+plugins { id 'fabric-loom' version '1.15.5' }
+apply from: rootProject.file('gradle/shared-code.gradle')
+
+base { archivesName = "${mod_id}-fabric-1.21.1" }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+sourceSets {
+    // Loom wants all classes of a mod in one place.
+    main { java.srcDir '../core/src/main/java' }
+}
+
+// The code of 1.21.1 for NeoForge, with what Fabric does differently. What needs more than that has its own file in `src`.
+apply from: 'names.gradle'
+shareCode 'main', [
+    [from: '../neoforge-1.21.1/src/main', names: names, edits: edits, skip: skip],
+    [from: '../forge-1.20.1/src/main', only: ['nl/rickscreations/attunement/client/SettingsScreen.java'], edits: screenEdits],
+]
+
+loom {
+    accessWidenerPath = file('src/main/resources/attunement.accesswidener')
+    mods {
+        "${mod_id}" { sourceSet sourceSets.main }
+    }
+}
+
+repositories {
+    maven { url = 'https://maven.parchmentmc.org'; content { includeGroup 'org.parchmentmc.data' } }
+    maven { url = 'https://maven.blamejared.com/'; content { includeGroup 'mezz.jei' } }
+    maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
+    maven { url = 'https://maven.terraformersmc.com/releases/'; content { includeGroup 'com.terraformersmc' } }
+    maven { url = 'https://maven.nucleoid.xyz/'; content { includeGroup 'eu.pb4' } }
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:1.21.1'
+    mappings loom.layered {
+        officialMojangMappings()
+        parchment "org.parchmentmc.data:parchment-1.21.1:${parchment_mappings_version}@zip"
+    }
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_1211_version}"
+
+    // Small libraries that travel inside the jar: the settings file, permissions, and land claims.
+    include implementation("com.electronwill.night-config:core:${night_config_version}")
+    include implementation("com.electronwill.night-config:toml:${night_config_version}")
+    include modImplementation("me.lucko:fabric-permissions-api:${fabric_permissions_version}") { transitive = false }
+    include modImplementation("eu.pb4:common-protection-api:${common_protection_version}") { transitive = false }
+
+    // This one already has the names of development. The other API jars need a newer Loom, and that a newer Gradle.
+    compileOnly "mezz.jei:jei-1.21.1-common-api:${jei_version}"
+    modCompileOnly "maven.modrinth:jade:${jade_1211_fabric}"
+    modCompileOnly("com.terraformersmc:modmenu:${modmenu_1211_version}") { transitive = false }
+}
+
+ext.game = '1.21.1'
+ext.fabric_api_from = '0.116.0' // the oldest that will do
+apply from: rootProject.file('gradle/fabric.gradle')
