@@ -1,0 +1,16 @@
+{
+  "format_version": 1,
+  "requires_mods": "ad_astra",
+  "input": "attunement:attuned_stone",
+  "output": "ad_astra:glacio_ice_shard_ore",
+  "when": {
+    "dimension": "ad_astra:glacio"
+  },
+  "priority": -100,
+  "machines": true,
+  "duration": "30s",
+  "max_boost": 10,
+  "effects": {
+    "light": 10
+  }
+}

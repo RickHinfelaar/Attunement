@@ -1,0 +1,10 @@
+plugins { id 'java-library' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+tasks.withType(JavaCompile).configureEach { options.release = 17 }
+
+repositories { mavenCentral() }
+
+dependencies {
+    compileOnly 'com.google.code.gson:gson:2.10.1' // every Minecraft version ships Gson
+}

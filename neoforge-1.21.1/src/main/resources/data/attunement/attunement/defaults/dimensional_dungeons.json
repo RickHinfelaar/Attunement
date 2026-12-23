@@ -1,0 +1,16 @@
+{
+  "format_version": 1,
+  "requires_mods": "dimdungeons",
+  "input": "attunement:attuned_stone",
+  "output": "minecraft:gilded_blackstone",
+  "when": {
+    "dimension": "dimdungeons:dungeon_dimension"
+  },
+  "priority": -100,
+  "machines": true,
+  "duration": "30s",
+  "max_boost": 10,
+  "effects": {
+    "light": 10
+  }
+}

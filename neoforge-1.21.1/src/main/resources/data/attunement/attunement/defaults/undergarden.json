@@ -1,0 +1,16 @@
+{
+  "format_version": 1,
+  "requires_mods": "undergarden",
+  "input": "attunement:attuned_stone",
+  "output": "undergarden:shiverstone_froststeel_ore",
+  "when": {
+    "dimension": "undergarden:undergarden"
+  },
+  "priority": -100,
+  "machines": true,
+  "duration": "30s",
+  "max_boost": 10,
+  "effects": {
+    "light": 10
+  }
+}

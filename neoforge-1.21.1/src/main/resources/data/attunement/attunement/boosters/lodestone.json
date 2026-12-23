@@ -1,0 +1,8 @@
+{
+  "type": "booster",
+  "format_version": 1,
+  "block": "minecraft:lodestone",
+  "speed": 1.25,
+  "max": 2,
+  "rules": "attunement:defaults/*"
+}

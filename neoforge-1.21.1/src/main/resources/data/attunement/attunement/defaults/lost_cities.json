@@ -1,0 +1,16 @@
+{
+  "format_version": 1,
+  "requires_mods": "lostcities",
+  "input": "attunement:attuned_stone",
+  "output": "minecraft:waxed_weathered_copper",
+  "when": {
+    "dimension": "lostcities:lostcity"
+  },
+  "priority": -100,
+  "machines": true,
+  "duration": "30s",
+  "max_boost": 10,
+  "effects": {
+    "light": 10
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "attunement:block/attuned_stone"
+    }
+  }
+}

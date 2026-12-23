@@ -1,0 +1,16 @@
+{
+  "format_version": 1,
+  "requires_mods": "tropicraft",
+  "input": "attunement:attuned_stone",
+  "output": "tropicraft:azurite_ore",
+  "when": {
+    "dimension": "tropicraft:tropics"
+  },
+  "priority": -100,
+  "machines": true,
+  "duration": "30s",
+  "max_boost": 10,
+  "effects": {
+    "light": 10
+  }
+}

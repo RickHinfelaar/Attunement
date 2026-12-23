@@ -1,0 +1,16 @@
+{
+  "format_version": 1,
+  "requires_mods": "deeperdarker",
+  "input": "attunement:attuned_stone",
+  "output": "deeperdarker:sculk_gleam",
+  "when": {
+    "dimension": "deeperdarker:otherside"
+  },
+  "priority": -100,
+  "machines": true,
+  "duration": "30s",
+  "max_boost": 10,
+  "effects": {
+    "light": 10
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "format_version": 1,
+  "input": "attunement:attuned_stone",
+  "output": "minecraft:iron_ore",
+  "when": {
+    "dimension": "minecraft:overworld"
+  },
+  "priority": -100,
+  "machines": true,
+  "duration": "30s",
+  "max_boost": 10,
+  "effects": {
+    "light": 10
+  }
+}

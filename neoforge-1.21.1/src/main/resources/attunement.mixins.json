@@ -1,0 +1,10 @@
+{
+  "required": true,
+  "package": "nl.rickscreations.attunement.mixin",
+  "plugin": "nl.rickscreations.attunement.mixin.MixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "minVersion": "0.8",
+  "mixins": ["BlockItemMixin", "BlockLightEngineMixin", "LevelChunkMixin"],
+  "client": ["SectionCompilerMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

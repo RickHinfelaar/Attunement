@@ -1,0 +1,16 @@
+{
+  "format_version": 1,
+  "requires_mods": "allthemodium",
+  "input": "attunement:attuned_stone",
+  "output": "minecraft:deepslate_gold_ore",
+  "when": {
+    "dimension": "allthemodium:mining"
+  },
+  "priority": -100,
+  "machines": true,
+  "duration": "30s",
+  "max_boost": 10,
+  "effects": {
+    "light": 10
+  }
+}

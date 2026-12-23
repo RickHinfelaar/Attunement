@@ -1,0 +1,16 @@
+{
+  "format_version": 1,
+  "requires_mods": "stellaris",
+  "input": "attunement:attuned_stone",
+  "output": "stellaris:mars_ostrum_ore",
+  "when": {
+    "dimension": "stellaris:mars"
+  },
+  "priority": -100,
+  "machines": true,
+  "duration": "30s",
+  "max_boost": 10,
+  "effects": {
+    "light": 10
+  }
+}

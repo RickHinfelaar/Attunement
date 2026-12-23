@@ -1,0 +1,16 @@
+{
+  "format_version": 1,
+  "requires_mods": "the_bumblezone",
+  "input": "attunement:attuned_stone",
+  "output": "the_bumblezone:pile_of_pollen",
+  "when": {
+    "dimension": "the_bumblezone:the_bumblezone"
+  },
+  "priority": -100,
+  "machines": true,
+  "duration": "30s",
+  "max_boost": 10,
+  "effects": {
+    "light": 10
+  }
+}

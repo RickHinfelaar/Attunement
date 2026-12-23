@@ -1,0 +1,16 @@
+{
+  "format_version": 1,
+  "requires_mods": "eternal_starlight",
+  "input": "attunement:attuned_stone",
+  "output": "eternal_starlight:blue_starlight_crystal_block",
+  "when": {
+    "dimension": "eternal_starlight:starlight"
+  },
+  "priority": -100,
+  "machines": true,
+  "duration": "30s",
+  "max_boost": 10,
+  "effects": {
+    "light": 10
+  }
+}

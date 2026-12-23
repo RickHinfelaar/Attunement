@@ -1,0 +1,8 @@
+{
+  "type": "booster",
+  "format_version": 1,
+  "block": "minecraft:conduit",
+  "speed": 1.5,
+  "max": 2,
+  "rules": "attunement:defaults/*"
+}

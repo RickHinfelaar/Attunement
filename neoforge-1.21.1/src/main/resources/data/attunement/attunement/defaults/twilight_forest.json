@@ -1,0 +1,16 @@
+{
+  "format_version": 1,
+  "requires_mods": "twilightforest",
+  "input": "attunement:attuned_stone",
+  "output": "twilightforest:steeleaf_block",
+  "when": {
+    "dimension": "twilightforest:twilight_forest"
+  },
+  "priority": -100,
+  "machines": true,
+  "duration": "30s",
+  "max_boost": 10,
+  "effects": {
+    "light": 10
+  }
+}

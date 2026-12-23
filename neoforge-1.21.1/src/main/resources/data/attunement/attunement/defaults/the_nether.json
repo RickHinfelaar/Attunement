@@ -1,0 +1,15 @@
+{
+  "format_version": 1,
+  "input": "attunement:attuned_stone",
+  "output": "minecraft:soul_soil",
+  "when": {
+    "dimension": "minecraft:the_nether"
+  },
+  "priority": -100,
+  "machines": true,
+  "duration": "30s",
+  "max_boost": 10,
+  "effects": {
+    "light": 10
+  }
+}

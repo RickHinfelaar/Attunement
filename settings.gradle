@@ -1,0 +1,5 @@
+pluginManagement { repositories { gradlePluginPortal() } }
+plugins { id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0' }
+rootProject.name = 'attunement'
+include 'core'          // rules, matching, timing, state machine. No Minecraft imports.
+include 'neoforge-1.21.1' // thin platform layer. Future targets sit next to it.

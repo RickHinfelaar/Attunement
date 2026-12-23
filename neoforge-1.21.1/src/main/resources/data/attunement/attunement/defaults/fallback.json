@@ -1,0 +1,13 @@
+{
+  "comment": "For every dimension without its own rule. Change the output in config/attunement-common.toml.",
+  "format_version": 1,
+  "input": "attunement:attuned_stone",
+  "output": "minecraft:amethyst_block",
+  "priority": -1000,
+  "machines": true,
+  "duration": "30s",
+  "max_boost": 10,
+  "effects": {
+    "light": 10
+  }
+}

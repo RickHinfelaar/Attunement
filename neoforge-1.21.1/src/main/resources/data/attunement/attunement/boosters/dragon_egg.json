@@ -1,0 +1,8 @@
+{
+  "type": "booster",
+  "format_version": 1,
+  "block": "minecraft:dragon_egg",
+  "speed": 3,
+  "stacking": "once",
+  "rules": "attunement:defaults/*"
+}

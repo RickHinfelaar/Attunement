@@ -1,0 +1,15 @@
+name: Setting or feature request
+description: A new condition, result, effect, dimension or Minecraft version
+labels: [enhancement]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What do you want to make possible?
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: How would you like to write it in a rule?
+      render: json

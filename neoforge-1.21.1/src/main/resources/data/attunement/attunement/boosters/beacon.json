@@ -1,0 +1,8 @@
+{
+  "type": "booster",
+  "format_version": 1,
+  "block": "minecraft:beacon",
+  "speed": 1.75,
+  "max": 2,
+  "rules": "attunement:defaults/*"
+}
