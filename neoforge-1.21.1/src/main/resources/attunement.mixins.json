@@ -4,7 +4,7 @@
   "plugin": "nl.rickscreations.attunement.mixin.MixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "minVersion": "0.8",
-  "mixins": ["BlockItemMixin", "BlockLightEngineMixin", "LevelChunkMixin"],
+  "mixins": ["BlockItemMixin", "BlockLightEngineMixin", "LevelChunkMixin", "PlaceOnWaterMixin"],
   "client": ["SectionCompilerMixin"],
   "injectors": { "defaultRequire": 1 }
 }

@@ -42,8 +42,8 @@ public final class ItemUse {
         return result;
     }
 
-    /** Every block that changes comes through here. */
-    public static void changed(ServerLevel level, BlockPos pos) {
+    /** Every block that is about to change comes through here. */
+    public static void changing(ServerLevel level, BlockPos pos) {
         if (now != null && now.level == level && now.first == null) now.first = pos.immutable();
     }
 }

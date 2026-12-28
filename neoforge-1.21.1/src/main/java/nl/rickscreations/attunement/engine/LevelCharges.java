@@ -132,14 +132,17 @@ public final class LevelCharges {
         if (c == null || c.map.isEmpty()) return;
         c.chunk = chunk;
         chunks.put(chunk.getPos().toLong(), c);
-        c.map.forEach((p, x) -> hold(BlockPos.of(p), x));
+        c.map.forEach((p, x) -> {
+            hold(BlockPos.of(p), x);
+            if (x.started) LightMap.load(level, BlockPos.of(p));
+        });
     }
 
     public void unload(LevelChunk chunk) {
         ChunkCharges c = chunks.remove(chunk.getPos().toLong());
         if (c == null) return;
         chunk.setUnsaved(true);
-        for (long p : c.map.keySet()) LightMap.set(level, BlockPos.of(p), 0);
+        for (long p : c.map.keySet()) LightMap.unload(level, BlockPos.of(p));
     }
 
     /** The server is about to write everything to disk. */
@@ -185,6 +188,11 @@ public final class LevelCharges {
         watcher.ignore(pos);
         drop(pos, false);
         track(pos, p);
+    }
+
+    /** Someone is about to place a block here in this tick. What stands there now can still be replaced. */
+    public void announcedBy(BlockPos pos, Placement p) {
+        watcher.announce(pos, p);
     }
 
     /** Stops tracking without touching the block. */

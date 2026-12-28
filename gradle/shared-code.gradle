@@ -4,11 +4,14 @@
 //       from : '../neoforge-1.21.1/src/main',
 //       names: ['old name': 'new name'],                       // in every Java file, in this order
 //       edits: ['some/File.java': ['old text': 'new text']],   // in one file. Fails when the old text is not there
+//                                                              // 'start ⋯ end' is everything from the one to the other
 //       skip : ['some/Other.java', 'or/a/folder/'],
 //       only : ['some/Third.java'],                             // nothing else
 //       data : ['old_block': 'other_block'],                   // in every JSON file
 //       paths: ['old/folder/': 'new/folder/'],                 // where files go
 //   ]]
+//
+// `module: ':neoforge-26.1.2'` in place of `from` takes the finished code of a module that shares code itself.
 //
 // A file in the module's own `src` takes the place of the shared one with the same path. When there are more sources,
 // the first one that has a file wins. The result is in `build/shared` and is compiled with the module's own code.
@@ -17,7 +20,15 @@ ext.shareCode = { String set, List<Map> sources ->
         def own = file("src/${set}/${kind}")
         def target = layout.buildDirectory.dir("shared/${set}/${kind}")
         def task = tasks.register("share${set.capitalize()}${kind.capitalize()}") {
-            sources.each { inputs.files(fileTree("${it.from}/${kind}")).withPathSensitivity(PathSensitivity.RELATIVE) }
+            def folders = { source ->
+                if (!source.module) return [file("${source.from}/${kind}")]
+                def other = project(source.module)
+                [other.file("src/${set}/${kind}"), other.file("build/shared/${set}/${kind}")]
+            }
+            sources.each { source ->
+                folders(source).each { inputs.files(fileTree(it)).withPathSensitivity(PathSensitivity.RELATIVE) }
+                if (source.module) dependsOn "${source.module}:${name}"
+            }
             inputs.files(fileTree(own)).withPathSensitivity(PathSensitivity.RELATIVE)
             inputs.property 'changes', sources.collect { [it.names, it.edits, it.skip, it.only, it.data, it.paths].toString() }
             outputs.dir target
@@ -26,9 +37,8 @@ ext.shareCode = { String set, List<Map> sources ->
                 File out = target.get().asFile
                 project.delete out
                 sources.each { source ->
-                    File folder = file("${source.from}/${kind}")
                     Set<String> edited = [] as Set
-                    if (folder.exists()) folder.eachFileRecurse(groovy.io.FileType.FILES) { f ->
+                    folders(source).findAll { it.exists() }.each { File folder -> folder.eachFileRecurse(groovy.io.FileType.FILES) { f ->
                         String path = folder.toPath().relativize(f.toPath()).toString().replace('\\', '/')
                         boolean skip = source.skip?.any { path == it || it.endsWith('/') && path.startsWith(it) } || source.only && !(path in source.only)
                         source.paths?.each { was, now -> path = path.replace(was, now) }
@@ -45,13 +55,21 @@ ext.shareCode = { String set, List<Map> sources ->
                         source.edits?.findAll { path.endsWith(it.key) }?.each { name, changes ->
                             edited << name
                             changes.each { was, now ->
-                                if (!text.contains(was)) throw new GradleException("${f} no longer has the text that ${project.name} changes: ${was}")
+                                String gone = "${f} no longer has the text that ${project.name} changes: ${was}"
+                                if (was.contains(' ⋯ ')) {
+                                    def (first, last) = was.split(' ⋯ ', 2) as List
+                                    int start = text.indexOf(first), end = start < 0 ? -1 : text.indexOf(last, start + first.length())
+                                    if (end < 0) throw new GradleException(gone)
+                                    text = text.substring(0, start) + now + text.substring(end + last.length())
+                                    return
+                                }
+                                if (!text.contains(was)) throw new GradleException(gone)
                                 text = text.replace(was, now)
                             }
                         }
                         source.names?.each { was, now -> text = text.replace(was, now) }
                         to.setText(text, 'UTF-8')
-                    }
+                    } }
                     if (kind == 'java' && source.edits) {
                         def left = source.edits.keySet() - edited
                         if (left) throw new GradleException("${project.name} changes files that it does not use: ${left}")

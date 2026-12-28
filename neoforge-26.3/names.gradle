@@ -1,0 +1,99 @@
+// How the code of 26.1.2 becomes that of 26.3, both on NeoForge. See gradle/shared-code.gradle.
+// The game draws nothing right away any more: everything is handed in first, and drawn later by the game itself.
+
+ext.skip = [
+    'nl/rickscreations/attunement/client/render/GlowType.java', // The game has exactly this one now.
+]
+
+// In every file, in this order.
+ext.names = [
+    'gameRenderer.getMainCamera()'                                         : 'gameRenderer.mainCamera()',
+    'LevelRenderer.getLightCoords(LevelRenderer.BrightnessGetter.DEFAULT, ': 'LightCoordsUtil.getLightCoords(LightCoordsUtil.BrightnessGetter.DEFAULT, ',
+    'LevelRenderer.getLightCoords('                                        : 'LightCoordsUtil.getLightCoords(',
+    'import net.minecraft.client.renderer.LevelRenderer;\n'                : 'import net.minecraft.util.LightCoordsUtil;\n',
+]
+
+ext.edits = [
+    'attunement/Attunement.java': [
+        // Would be called attunement-local.toml now. The same name on every version keeps settings when someone moves on.
+        'ModConfig.Type.COMMON, CommonConfig.SPEC)': 'ModConfig.Type.LOCAL, CommonConfig.SPEC, ID + "-common.toml")',
+    ],
+    'client/ClientEvents.java': [
+        'RenderLevelStageEvent.AfterOpaqueFeatures e': 'SubmitCustomGeometryEvent e',
+        'event.RenderLevelStageEvent;': 'event.SubmitCustomGeometryEvent;',
+        '        @SubscribeEvent\n        static void pipelines( ⋯ }\n\n': '',
+    ],
+    'client/render/ChargeRenderer.java': [
+        'import net.neoforged.neoforge.client.event.RenderLevelStageEvent;\n': 'import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;\n',
+        'render(RenderLevelStageEvent e)': 'render(SubmitCustomGeometryEvent e)',
+        'import net.minecraft.client.renderer.MultiBufferSource;\n': '',
+        '        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();\n': '',
+        'List<ChargingBlock> list = new ArrayList<>();\n        for (': 'List<ChargingBlock> near = new ArrayList<>();\n        for (',
+        '                list.add(s);\n        int cap': '                near.add(s);\n        int cap',
+        '        if (list.size() > cap) {\n            list.sort(': '        if (near.size() > cap) {\n            near.sort(',
+        'list = new ArrayList<>(list.subList(\n                    0, Math.max(cap, (int) list.stream()': 'near = new ArrayList<>(near.subList(\n                    0, Math.max(cap, (int) near.stream()',
+        'PoseStack pose = new PoseStack();\n': 'List<ChargingBlock> list = near;\n        var out = e.getSubmitNodeCollector();\n        PoseStack pose = new PoseStack();\n',
+        // One shape for each layer, with all blocks in it.
+        '        for (RenderType layer : LAYERS)\n            for (ChargingBlock s : list) {\n ⋯         buffers.endBatch();\n': '''        if (list.isEmpty()) return;
+        for (RenderType layer : LAYERS)
+            out.submitCustomGeometry(pose, layer, (at, to) -> {
+                PoseStack place = new PoseStack();
+                for (ChargingBlock s : list)
+                    if (s.mesh != null
+                            && s.mesh.has(layer)
+                            && (s.finished < 0 || time - s.finished < ClientCharges.LINGER - 4))
+                        draw(place, at, cam, s, (x, eye) -> s.mesh.draw(x, to, layer, eye[0], eye[1], eye[2]));
+            });
+        // Over the blocks.
+        out.order(1).submitCustomGeometry(pose, RenderTypes.debugQuads(), (at, to) -> {
+            PoseStack place = new PoseStack();
+            for (ChargingBlock s : list) draw(place, at, cam, s, (x, eye) -> glow(s, time, x, to, eye));
+        });
+''',
+        'draw(PoseStack pose, Vec3 cam,': 'draw(PoseStack pose, PoseStack.Pose at, Vec3 cam,',
+        '        pose.pushPose();\n        pose.translate(s.pos.getX() - cam.x': '        pose.last().set(at);\n        pose.translate(s.pos.getX() - cam.x',
+        '        what.accept(pose.last(), eye);\n        pose.popPose();\n': '        what.accept(pose.last(), eye);\n',
+    ],
+    'client/scene/BlockPainter.java': [
+        'import net.minecraft.client.renderer.MultiBufferSource;\n': '',
+        'import com.mojang.blaze3d.vertex.ByteBufferBuilder;\n': '',
+        'private static MultiBufferSource.BufferSource buffers = fresh();': '/** Of the scene that is drawn now. */\n    private static Drawing buffers;',
+        '    private static MultiBufferSource.BufferSource fresh() { ⋯ }\n\n': '    /** Everything after this goes there. */\n    static void start(SubmitNodeCollector out) {\n        buffers = new Drawing(out);\n    }\n\n',
+        'static MultiBufferSource.BufferSource buffers()': 'static Drawing buffers()',
+        'buffers = fresh();': 'buffers.forget();',
+        'return Minecraft.getInstance().gameRenderer.getFeatureRenderDispatcher().getSubmitNodeStorage();': 'return buffers.collector();',
+        '    private static void paintCollected() { ⋯ }\n\n': '',
+        '        paintCollected();\n': '',
+        'pose.mulPose(toCamera)': 'pose.rotate(toCamera)',
+    ],
+    'client/scene/Looks.java': ['EntityType.PIG': 'net.minecraft.world.entity.EntityTypes.PIG'],
+    'client/scene/Placed.java': [
+        '    @Override\n    public VertexConsumer setLineWidth(': '    @Override\n    public VertexConsumer setUv3(float u, float v) {\n        return this;\n    }\n\n    @Override\n    public VertexConsumer setLineWidth(',
+    ],
+    'client/scene/ScenePicture.java': [
+        'import net.minecraft.client.renderer.MultiBufferSource;\n': 'import net.minecraft.client.renderer.SubmitNodeCollector;\n',
+        '        public Painter(MultiBufferSource.BufferSource buffers) {\n            super(buffers);\n        }\n\n': '',
+        'renderToTexture(ScenePicture s, PoseStack pose) {\n': 'renderToTexture(ScenePicture s, PoseStack pose, SubmitNodeCollector out) {\n            BlockPainter.start(out);\n',
+        'gameRenderer.getLighting()': 'gameRenderer.lighting()',
+    ],
+    'client/scene/SceneView.java': [
+        'pose.mulPose(Axis.YP': 'pose.rotate(Axis.YP',
+        // Drawing asks for the number of a mob, which only one in a world has. Real ones are never below zero.
+        't -> t.create(mc.level, net.minecraft.world.entity.EntitySpawnReason.LOAD));': '''t -> {
+                Entity made = t.create(mc.level, net.minecraft.world.entity.EntitySpawnReason.LOAD);
+                if (made != null) made.setId(-1);
+                return made;
+            });''',
+    ],
+    'engine/BlockHost.java': [
+        '                        Attunement.ID,\n                        Component.literal("Attunement"),\n                        level.getServer(),\n                        null)': '                        Component.literal("Attunement"),\n                        level.getServer())',
+    ],
+    'engine/Spread.java': [
+        // The game only gives a diamond now. Three times as far, the diamond has the whole cube in it, in the same order.
+        'BlockPos.withinManhattan(host.pos, radius, radius, radius)) {\n': 'BlockPos.withinManhattan(host.pos, 3 * radius)) {\n            BlockPos d = p.subtract(host.pos);\n            if (Math.max(Math.abs(d.getX()), Math.max(Math.abs(d.getY()), Math.abs(d.getZ()))) > radius) continue;\n',
+    ],
+    'event/FeedEvents.java': [
+        '.swing(e.getHand(), true)': '.swing(e.getHand(), net.minecraft.world.item.component.SwingAnimation.DEFAULT, true)',
+        'rest.copyWithCount(count))': 'rest.copyWithCount(count), net.minecraft.util.Prediction.SERVER_ONLY)',
+    ],
+]

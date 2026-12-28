@@ -1,0 +1,22 @@
+// How the code of Fabric 26.1.2 becomes that of 26.3. Nearly all of it is what NeoForge changes as well.
+apply from: '../neoforge-26.3/names.gradle'
+
+// Fabric has its own event for this, that only gives the same things under other names.
+def charges = edits['client/render/ChargeRenderer.java']
+charges.remove('import net.neoforged.neoforge.client.event.RenderLevelStageEvent;\n')
+charges.remove('render(RenderLevelStageEvent e)')
+def out = 'PoseStack pose = new PoseStack();\n'
+charges[out] = charges[out].replace('e.getSubmitNodeCollector()', 'e.submitNodeCollector()')
+
+// Only NeoForge has these.
+edits.remove('attunement/Attunement.java')
+edits.remove('client/ClientEvents.java')
+edits['client/AttunementClient.java'] = [
+    'LevelRenderEvents.AFTER_SOLID_FEATURES'  : 'LevelRenderEvents.COLLECT_SUBMITS',
+    'new ScenePicture.Painter(c.bufferSource())': 'new ScenePicture.Painter()',
+]
+edits['client/ClientCommand.java'] = [
+    '.gui.getChat()': '.gui.hud.getChat()',
+    '                NAME,\n                Component.literal(NAME),\n                null,\n                null);': '                Component.literal(NAME),\n                null);',
+]
+edits['client/SettingsScreen.java'] = ['minecraft.setScreen(': 'minecraft.gui.setScreen(']

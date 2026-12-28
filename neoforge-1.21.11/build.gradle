@@ -1,0 +1,53 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
+}
+apply from: rootProject.file('gradle/shared-code.gradle')
+
+base { archivesName = "${mod_id}-neoforge-1.21.11" }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// The code of 26.1.2, with what this version does differently. What needs more than that has its own file in `src`.
+apply from: 'names.gradle'
+shareCode 'main', [[module: ':neoforge-26.1.2', names: names, edits: edits, skip: skip]]
+
+repositories {
+    maven { url = 'https://maven.blamejared.com/'; content { includeGroup 'mezz.jei' } }
+    maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
+}
+
+neoForge {
+    version = neo_12111_version
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+            sourceSet project(':core').sourceSets.main
+        }
+    }
+    runs {
+        client { client() }
+        server { server() }
+    }
+}
+
+dependencies {
+    implementation project(':core')
+    compileOnly "mezz.jei:jei-1.21.11-common-api:${jei_12111_version}"
+    compileOnly "mezz.jei:jei-1.21.11-neoforge-api:${jei_12111_version}"
+    compileOnly "maven.modrinth:jade:${jade_12111_neoforge}"
+}
+
+def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    def p = [minecraft_version_range: '[1.21.11]', neo_version_range: '[21.11.48,)', loader_version_range: loader_version_range,
+             mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version, mod_authors: mod_authors, mod_description: mod_description]
+    inputs.properties p
+    expand p
+    from '../neoforge-1.21.1/src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
+
+jar {
+    from project(':core').sourceSets.main.output
+    from(rootProject.file('LICENSE')) { rename { "LICENSE_${mod_id}" } }
+}

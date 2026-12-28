@@ -102,7 +102,7 @@ public final class ClientCharges {
             ChargingBlock s = i.next();
             if (!level.hasChunkAt(s.pos)) {
                 i.remove();
-                LightMap.set(level, s.pos, 0);
+                LightMap.unload(level, s.pos);
                 continue;
             }
             if (s.finished < 0) {

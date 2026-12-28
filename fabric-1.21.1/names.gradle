@@ -100,8 +100,8 @@ ext.edits = [
         'if (player.connection != null && player.connection.hasChannel(p)) PacketDistributor.sendToPlayer(player, p);': 'Channel.send(player, p);',
     ],
     'mixin/LevelChunkMixin.java': [
-        'LevelCharges.of(s).blockChanged(': '{\n            nl.rickscreations.attunement.event.ItemUse.changed(s, pos);\n            LevelCharges.of(s).blockChanged(',
-        'cir.getReturnValue(), state);': 'cir.getReturnValue(), state);\n        }',
+        // Before the change, because placing a block can change others while it is still busy.
+        '    @Inject(method = "setBlockState", at = @At("RETURN"))\n': '    @Inject(method = "setBlockState", at = @At("HEAD"))\n    private void attunement$changing(\n            BlockPos pos, BlockState state, boolean moving, CallbackInfoReturnable<BlockState> cir) {\n        if (level instanceof ServerLevel s\n                && s.getServer().isSameThread()\n                && ((LevelChunk) (Object) this).getBlockState(pos) != state)\n            nl.rickscreations.attunement.event.ItemUse.changing(s, pos);\n    }\n\n    @Inject(method = "setBlockState", at = @At("RETURN"))\n',
     ],
     'mixin/MixinPlugin.java': [
         'import net.neoforged.fml.loading.LoadingModList;\n': 'import net.fabricmc.loader.api.FabricLoader;\n',

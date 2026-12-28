@@ -1,0 +1,123 @@
+// How the code becomes that of Fabric on 26.1.2: what Fabric does differently, and what 26.1.2 does differently, are both
+// written down already. Only where the two meet something is added here.
+def of = { String module, List<String> parts ->
+    apply from: "../${module}/names.gradle"
+    parts.collectEntries { [it, project.ext[it]] }
+}
+def parts = ['skip', 'names', 'edits']
+Map fabric = of('fabric-1.21.1', parts), newer = of('neoforge-26.1.2', parts)
+
+// The changes of the version, those of Fabric, and then our own. `drop` has the start of what one of the first two does
+// that the other already did, or true for all of it.
+def join = { Map a, Map b, Map dropA, Map dropB, Map own ->
+    def left = { Map all, String f, Map drop ->
+        drop[f] == true ? [:] : (all[f] ?: [:]).findAll { was, now -> !drop[f]?.any { was.startsWith(it) } }
+    }
+    (a.keySet() + b.keySet() + own.keySet()).collectEntries { f -> [f, left(a, f, dropA) + left(b, f, dropB) + (own[f] ?: [:])] }
+            .findAll { it.value }
+}
+
+ext.skip = fabric.skip + newer.skip
+ext.names = newer.names + fabric.names
+ext.edits = join(newer.edits, fabric.edits, [
+    // Fabric has its own.
+    'attunement/Attunement.java': true, 'client/ClientEvents.java': true, 'event/LifecycleEvents.java': true,
+    'command/Access.java': ['player.hasPermissions', 'p.hasPermissions'],
+    'engine/ChunkCharges.java': ['IAttachmentSerializer<CompoundTag', '        public CompoundTag write('],
+    'event/BreakEvents.java': ['BlockEvent.BreakEvent e', 'import net.neoforged'],
+    // Comes last, because Fabric adds a method with the same parameter.
+    'mixin/LevelChunkMixin.java': true,
+], [
+    'client/effect/ChargeParticles.java': true, 'client/render/BlockMesh.java': true, 'client/render/ChargeRenderer.java': true,
+    'client/scene/BlockPainter.java': true, 'engine/UseCounts.java': true,
+    'engine/ChunkCharges.java': ['        @Override\n        public CompoundTag write('],
+], [
+    'attunement/IdNames.java': ['tag.registry().location()': 'tag.registry().identifier()'],
+    'command/Access.java': [
+        'Permissions.check(p, node, level())': 'Permissions.check(p, node, net.minecraft.server.permissions.PermissionLevel.byId(CommonConfig.COMMAND_LEVEL.get()))',
+    ],
+    // Only NeoForge has colours in the models, and the place of a block in its particles.
+    'client/effect/ChargeParticles.java': ['ParticleTypes.BLOCK, s.to, s.pos)': 'ParticleTypes.BLOCK, s.to)'],
+    'client/render/BlockMesh.java': ['ARGB.multiply(look.getColor(i), quad.bakedColors().color(i))': 'look.getColor(i)'],
+    'client/render/ChargeRenderer.java': [
+        'import net.neoforged.neoforge.client.event.RenderLevelStageEvent;\n': 'import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;\n',
+        'render(RenderLevelStageEvent e)': 'render(LevelRenderContext e)',
+        'e.getLevelRenderState()': 'e.levelState()',
+    ],
+    'engine/ChunkCharges.java': [
+        '        @Override\n        public CompoundTag write(ChunkCharges c, HolderLookup.Provider provider) {\n            if (c.map.isEmpty()) return null;\n            CompoundTag tag = new CompoundTag();\n': '        public boolean write(ChunkCharges c, ValueOutput tag) {\n            if (c.map.isEmpty()) return false;\n',
+    ],
+    'engine/UseCounts.java': ['u -> u.save(new CompoundTag())));': 'u -> u.save(new CompoundTag())),\n            null);'],
+    'mixin/LevelChunkMixin.java': ['boolean moving': 'int flags'],
+    'event/Permission.java': ['who.getGameProfile()': 'who.nameAndId()'],
+])
+
+// For the files of Fabric on 1.21.1.
+ext.fabricSkip = [
+    'attunement.accesswidener',
+    'nl/rickscreations/attunement/client/render/Models.java',
+    'nl/rickscreations/attunement/mixin/ChunkSerializerMixin.java', // ChunkDataMixin
+]
+ext.fabricEdits = [
+    'attunement/Attunement.java': [
+        'import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;': 'import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;',
+        'ItemGroupEvents.modifyEntriesEvent(': 'CreativeModeTabEvents.modifyOutputEvent(',
+        '.sound(SoundType.AMETHYST)': '.sound(SoundType.AMETHYST)\n            .setId(ResourceKey.create(Registries.BLOCK, id("attuned_stone")))',
+        'new Item.Properties()': 'new Item.Properties()\n            .useBlockDescriptionPrefix()\n            .setId(ResourceKey.create(Registries.ITEM, id("attuned_stone")))',
+        'import net.minecraft.core.registries.BuiltInRegistries;\n': 'import net.minecraft.core.registries.BuiltInRegistries;\nimport net.minecraft.core.registries.Registries;\nimport net.minecraft.resources.ResourceKey;\n',
+    ],
+    'client/AttunementClient.java': [
+        'v1.ClientWorldEvents;': 'v1.ClientLevelEvents;',
+        'ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE': 'ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE',
+        'v1.WorldRenderEvents;': 'v1.PictureInPictureRendererRegistry;\nimport net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;',
+        '        // After the block entities, and always called, whether or not there is an outline.\n        WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register((context, hit) -> {\n            ChargeRenderer.render(context);\n            return true;\n        });\n': '        LevelRenderEvents.AFTER_SOLID_FEATURES.register(ChargeRenderer::render);\n        PictureInPictureRendererRegistry.register(c -> new ScenePicture.Painter(c.bufferSource()));\n',
+        'import nl.rickscreations.attunement.client.scene.BlockPainter;\n': 'import nl.rickscreations.attunement.client.scene.BlockPainter;\nimport nl.rickscreations.attunement.client.scene.ScenePicture;\n',
+        'import net.fabricmc.fabric.api.resource.ResourceManagerHelper;': 'import net.fabricmc.fabric.api.resource.v1.ResourceLoader;\nimport net.fabricmc.fabric.api.resource.v1.reloader.ResourceReloaderKeys;',
+        'ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new ModelReload());': 'ResourceLoader resources = ResourceLoader.get(PackType.CLIENT_RESOURCES);\n        resources.registerReloadListener(Attunement.id("models"), new ModelReload());\n        resources.addListenerOrdering(ResourceReloaderKeys.Client.MODELS, Attunement.id("models"));',
+    ],
+    'client/ClientCommand.java': [
+        'ClientCommandManager': 'ClientCommands',
+        '.addMessage(text)': '.addClientSystemMessage(text)',
+        '                4,\n': '                net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER,\n',
+    ],
+    'client/ModelReload.java': [
+        'import java.util.Collection;\nimport java.util.List;\nimport net.fabricmc.fabric.api.resource.ResourceReloadListenerKeys;\nimport net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;\nimport net.minecraft.resources.ResourceLocation;\n': 'import net.minecraft.server.packs.resources.ResourceManagerReloadListener;\n',
+        'import nl.rickscreations.attunement.Attunement;\n': '',
+        'SimpleSynchronousResourceReloadListener {': 'ResourceManagerReloadListener {',
+        '    @Override\n    public ResourceLocation getFabricId() ⋯ ResourceReloadListenerKeys.MODELS);\n    }\n\n': '',
+    ],
+    'event/LifecycleEvents.java': [
+        'END_WORLD_TICK': 'END_LEVEL_TICK',
+        '(level, chunk) -> LevelCharges': '(level, chunk, generated) -> LevelCharges',
+        'ServerWorldEvents': 'ServerLevelEvents',
+        'import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;\nimport net.fabricmc.fabric.api.resource.ResourceManagerHelper;\n': 'import net.fabricmc.fabric.api.resource.v1.ResourceLoader;\n',
+        'ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new Rules());': 'ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(Attunement.id("rules"), new RuleStore());',
+        '\n    /** Fabric wants a name for everything that loads data. */ ⋯ background, game);\n        }\n    }\n': '',
+        'import java.util.concurrent.CompletableFuture;\nimport java.util.concurrent.Executor;\n': '',
+        'import net.minecraft.server.packs.resources.ResourceManager;\n': '',
+        'import net.minecraft.util.profiling.ProfilerFiller;\n': '',
+    ],
+    'mixin/BlockDropsMixin.java': [
+        'Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;': 'Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemInstance;)Ljava/util/List;',
+        '            ItemStack tool,\n': '            ItemInstance tool,\n',
+        'breaker, tool), level, pos, entity, tool)': 'breaker, tool), level, pos, entity, tool instanceof ItemStack s ? s : ItemStack.EMPTY)',
+        'import net.minecraft.world.item.ItemStack;\n': 'import net.minecraft.world.item.ItemInstance;\nimport net.minecraft.world.item.ItemStack;\n',
+    ],
+    'net/Channel.java': ['PayloadTypeRegistry.playS2C()': 'PayloadTypeRegistry.clientboundPlay()'],
+]
+
+// The settings screen of 1.20.1, which has no screen of the loader either.
+ext.screenEdits = [
+    'client/SettingsScreen.java': [
+        'public void render(GuiGraphics g, int mouseX, int mouseY, float time) {\n        renderBackground(g);\n        super.render(': 'public void extractRenderState(GuiGraphics g, int mouseX, int mouseY, float time) {\n        super.extractRenderState(',
+        'g.drawCenteredString(font, title, width / 2, 12, 0xFFFFFF)': 'g.centeredText(font, title, width / 2, 12, 0xFFFFFFFF)',
+        'super(mc, width, height, 32, height - 36, ROW);': 'super(mc, width, height - 68, 32, ROW);',
+        'protected int getScrollbarPosition()': 'protected int scrollBarX()',
+        '? 0xE0E0E0 : 0xFF5555': '? 0xFFE0E0E0 : 0xFFFF5555',
+        '.<String>builder(Component::literal)': '.<String>builder(Component::literal, all.show(name))',
+        '                        .withInitialValue(all.show(name))\n': '',
+        'public void render(\n                GuiGraphics g, int index, int top, int left, int w, int h, int mx, int my, boolean over, float time) {\n': 'public void extractContent(GuiGraphics g, int mx, int my, boolean over, float time) {\n            int left = getContentX(), top = getContentY(), w = getContentWidth();\n',
+        'g.drawString(font, label, left, top + 6, 0xFFFFFF)': 'g.text(font, label, left, top + 6, 0xFFFFFFFF)',
+        'field.render(g, mx, my, time)': 'field.extractRenderState(g, mx, my, time)',
+    ],
+]

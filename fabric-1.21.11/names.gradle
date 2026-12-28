@@ -1,0 +1,77 @@
+// How the code of 26.1.2 for Fabric becomes that of 1.21.11. What the versions do differently is written down for
+// NeoForge already, so here is only what Fabric adds to it. See gradle/shared-code.gradle.
+def parts = ['names', 'edits']
+apply from: '../neoforge-1.21.11/names.gradle'
+Map newer = parts.collectEntries { [it, project.ext[it]] }
+
+// The changes of the version without those named in `drop`, and then our own. Fabric changed those places before.
+def join = { Map a, Map drop, Map own ->
+    (a.keySet() + own.keySet()).collectEntries { f ->
+        [f, (drop[f] == true ? [:] : (a[f] ?: [:]).findAll { was, now -> !drop[f]?.any { was.startsWith(it) } }) + (own[f] ?: [:])]
+    }.findAll { it.value }
+}
+
+ext.skip = ['attunement.accesswidener']
+// The API of Fabric had other names.
+ext.names = newer.names + [
+    'ClientCommands'                                 : 'ClientCommandManager',
+    'ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE'    : 'ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE',
+    'v1.ClientLevelEvents'                           : 'v1.ClientWorldEvents',
+    'fabric.api.creativetab.v1.CreativeModeTabEvents': 'fabric.api.itemgroup.v1.ItemGroupEvents',
+    'CreativeModeTabEvents.modifyOutputEvent('       : 'ItemGroupEvents.modifyEntriesEvent(',
+    'ServerLevelEvents'                              : 'ServerWorldEvents',
+    'END_LEVEL_TICK'                                 : 'END_WORLD_TICK',
+    'PayloadTypeRegistry.clientboundPlay()'          : 'PayloadTypeRegistry.playS2C()',
+    '.registerReloadListener('                       : '.registerReloader(',
+    '.addListenerOrdering('                          : '.addReloaderOrdering(',
+]
+ext.edits = join(newer.edits, [
+    'client/ClientEvents.java': true, 'event/BreakEvents.java': true,
+    'client/render/ChargeRenderer.java': ['e.getLevelRenderState()'],
+    'client/render/BlockMesh.java': ['int color = ', '                .getModelManager()'],
+], [
+    'client/AttunementClient.java': [
+        'v1.PictureInPictureRendererRegistry;': 'v1.SpecialGuiElementRegistry;',
+        'v1.level.LevelRenderEvents;': 'v1.world.WorldRenderEvents;',
+        'LevelRenderEvents.AFTER_SOLID_FEATURES.register(ChargeRenderer::render);': 'WorldRenderEvents.END_EXTRACTION.register(c -> ChargeRenderer.view = c.frustum());\n        WorldRenderEvents.AFTER_ENTITIES.register(ChargeRenderer::render);',
+        'PictureInPictureRendererRegistry.register(c -> new ScenePicture.Painter(c.bufferSource()));': 'SpecialGuiElementRegistry.register(c -> new ScenePicture.Painter(c.vertexConsumers()));',
+    ],
+    'client/ClientCommand.java': ['.addClientSystemMessage(text)': '.addMessage(text)'],
+    'client/SettingsScreen.java': [
+        'public void extractRenderState(': 'public void render(',
+        'super.extractRenderState(': 'super.render(',
+        'g.centeredText(font': 'g.drawCenteredString(font',
+        'public void extractContent(': 'public void renderContent(',
+        'field.extractRenderState(': 'field.render(',
+    ],
+    'client/render/ChargeRenderer.java': [
+        'v1.level.LevelRenderContext;': 'v1.world.WorldRenderContext;',
+        'render(LevelRenderContext e)': 'render(WorldRenderContext e)',
+        'e.levelState().cameraRenderState.cullFrustum.isVisible(new AABB(s.pos))': '(view == null || view.isVisible(new AABB(s.pos)))',
+        'e.levelState()': 'e.worldState()',
+    ],
+    'client/render/BlockMesh.java': [
+        'int color = look.getColor(i);': 'int color = colors[i];',
+        '                .getModelManager()\n                .getBlockStateModelSet()\n                .getParticleMaterial(state, level, s.pos)\n                .sprite();': '                .getBlockRenderer()\n                .getBlockModelShaper()\n                .getParticleIcon(state);',
+    ],
+    // Only NeoForge gives each part of a model its own layer, and has colours in the models.
+    'client/render/Quads.java': [
+        'collectParts(level, pos, state, RandomSource.create(state.getSeed(pos)))': 'collectParts(RandomSource.create(state.getSeed(pos)))',
+        'l -> new Quads(l, to)': 'new Quads(ItemBlockRenderTypes.getChunkRenderType(state), to)',
+        'colors[i] = ARGB.multiply( ⋯ quad.bakedColors().color(i));': 'colors[i] = ARGB.colorFromFloat(a, shade[i] * r, shade[i] * g, shade[i] * b);',
+        'import net.minecraft.client.renderer.LightTexture;\n': 'import net.minecraft.client.renderer.ItemBlockRenderTypes;\nimport net.minecraft.client.renderer.LightTexture;\n',
+    ],
+    'event/LifecycleEvents.java': ['(level, chunk, generated) ->': '(level, chunk) ->'],
+    'event/Permission.java': ['who.nameAndId()': 'who.getGameProfile()'],
+    'world/Items.java': ['s.getCraftingRemainder()': 's.getItem().getCraftingRemainder()'],
+    'mixin/BlockDropsMixin.java': [
+        'net/minecraft/world/item/ItemInstance;': 'net/minecraft/world/item/ItemStack;',
+        'import net.minecraft.world.item.ItemInstance;\n': '',
+        'ItemInstance tool': 'ItemStack tool',
+        'tool instanceof ItemStack s ? s : ItemStack.EMPTY': 'tool',
+    ],
+])
+// What NeoForge has as a file of its own.
+ext.neoNames = [:]
+ext.neoEdits = edits.subMap(['client/render/Quads.java'])
+ext.edits = edits.findAll { it.key != 'client/render/Quads.java' }

@@ -1,0 +1,99 @@
+// How the code of 26.1.2 becomes that of 1.21.11, both on NeoForge. See gradle/shared-code.gradle.
+// Models of blocks are drawn in another way here. `Quads` gives their faces in the same form.
+ext.skip = []
+
+// In every file, in this order.
+ext.names = [
+    'GuiGraphicsExtractor'                                                 : 'GuiGraphics',
+    'net.minecraft.client.renderer.state.gui.pip'                          : 'net.minecraft.client.gui.render.state.pip',
+    'net.minecraft.client.renderer.state.level.CameraRenderState'          : 'net.minecraft.client.renderer.state.CameraRenderState',
+    'addPicturesInPictureState('                                           : 'submitPicturesInPictureState(',
+    'g.centeredText('                                                      : 'g.drawCenteredString(',
+    'level.getDefaultClockTime()'                                          : 'level.getDayTime()',
+    'e.typeHolder().is('                                                   : 'e.getType().is(',
+    '.nonEmptyItemCopyStream()'                                            : '.nonEmptyItemsCopy()',
+    'g.text(font'                                                          : 'g.drawString(font',
+    'LevelRenderer.getLightCoords('                                        : 'LevelRenderer.getLightColor(',
+    'ChunkPos.containing('                                                 : 'new ChunkPos(',
+    'ChunkPos.pack('                                                       : 'ChunkPos.asLong(',
+    'getPos().pack()'                                                      : 'getPos().toLong()',
+]
+
+ext.edits = [
+    'client/ClientEvents.java': [
+        '        @SubscribeEvent\n        static void render(RenderLevelStageEvent.AfterOpaqueFeatures e)': '        @SubscribeEvent\n        static void view(net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent e) {\n            ChargeRenderer.view = e.getFrustum();\n        }\n\n        @SubscribeEvent\n        static void render(RenderLevelStageEvent.AfterEntities e)',
+    ],
+    'client/render/ChargeRenderer.java': [
+        '    public static void reset() {': '    /** What the camera sees in this frame. */\n    public static net.minecraft.client.renderer.culling.Frustum view;\n\n    public static void reset() {',
+        'e.getLevelRenderState().cameraRenderState.cullFrustum.isVisible(new AABB(s.pos))': '(view == null || view.isVisible(new AABB(s.pos)))',
+    ],
+    'client/render/BlockMesh.java': [
+        'import net.minecraft.client.renderer.block.ModelBlockRenderer;\n': '',
+        '        boolean solidLeaves = ⋯ var info = quad.materialInfo();\n': '''        Quads.read(
+                        level,
+                        s.pos,
+                        state,
+                        new PoseStack(),
+                        true,
+                        (layer, quad, at, colors, light) -> {
+''',
+        'f.type = solidLeaves ⋯ };\n': '''f.type = switch (layer) {
+                                case SOLID -> RenderTypes.solidMovingBlock();
+                                case CUTOUT -> RenderTypes.cutoutMovingBlock();
+                                default -> RenderTypes.translucentMovingBlock();
+                            };
+''',
+        'info.sprite()': 'quad.sprite()',
+        'info.tintIndex()': 'quad.tintIndex()',
+        'var p = quad.position(i);': 'var p = at.pose().transformPosition(quad.position(i), new Vector3f());',
+        'f.x[i] = x + p.x();': 'f.x[i] = p.x();',
+        'f.y[i] = y + p.y();': 'f.y[i] = p.y();',
+        'f.z[i] = z + p.z();': 'f.z[i] = p.z();',
+        'int color = ARGB.multiply(look.getColor(i), quad.bakedColors().color(i));': 'int color = colors[i];',
+        'int light = look.getLightCoordsWithEmission(i, info.lightEmission());\n': '',
+        'f.bl[i] = light & 0xFFFF;\n                                f.sl[i] = light >> 16;': 'f.bl[i] = light[i] & 0xFFFF;\n                                f.sl[i] = light[i] >> 16;',
+        '                        },\n                        0,\n ⋯ state.getSeed(s.pos));': '                        });',
+        '        var sources = ⋯ colorInWorld(state, level, pos));': '        if (index < 0) return new float[] {1, 1, 1};\n        return Colors.unpack(Minecraft.getInstance().getBlockColors().getColor(state, level, pos, index));',
+        '                .getModelManager()\n                .getBlockStateModelSet()\n                .getParticleMaterial(state, level, s.pos)\n                .sprite();': '                .getBlockRenderer()\n                .getBlockModelShaper()\n                .getParticleIcon(state, level, s.pos);',
+        'level.cardinalLighting().byFace(d)': 'level.getShade(d, true)',
+        'level.cardinalLighting().byFace(Direction.getApproximateNearest(f.nx, f.ny, f.nz))': 'level.getShade(Direction.getApproximateNearest(f.nx, f.ny, f.nz), true)',
+    ],
+    'client/scene/BlockPainter.java': [
+        'import net.minecraft.client.renderer.block.FluidRenderer;\nimport net.minecraft.client.renderer.block.ModelBlockRenderer;\n': '',
+        'import net.minecraft.util.LightCoordsUtil;\n': 'import net.minecraft.client.renderer.LightTexture;\n',
+        'LightCoordsUtil.FULL_BRIGHT': 'LightTexture.FULL_BRIGHT',
+        'import org.joml.Quaternionf;': 'import nl.rickscreations.attunement.client.render.Quads;\nimport org.joml.Quaternionf;',
+        '        Minecraft mc = Minecraft.getInstance();\n        int[] count = {0};\n        // A see-through': '        int[] count = {0};\n        // A see-through',
+        '        new ModelBlockRenderer( ⋯ state.getSeed(pos));\n': '''        Quads.read(level, pos, state, pose, false, (layer, quad, at, colors, light) -> {
+            count[0]++;
+            var to = buffers.getBuffer(onScreen(layer, alpha));
+            var normal = at.transformNormal(quad.direction().getUnitVec3f(), new org.joml.Vector3f());
+            for (int i = 0; i < 4; i++) {
+                var p = at.pose().transformPosition(quad.position(i), new org.joml.Vector3f());
+                long uv = quad.packedUV(i);
+                to.addVertex(p.x, p.y, p.z)
+                        .setColor(alpha < 1 ? ARGB.multiply(colors[i], ARGB.white(alpha)) : colors[i])
+                        .setUv(UVPair.unpackU(uv), UVPair.unpackV(uv))
+                        .setOverlay(OverlayTexture.NO_OVERLAY)
+                        .setLight(light[i])
+                        .setNormal(normal.x, normal.y, normal.z);
+            }
+        });
+''',
+        'import net.minecraft.client.Minecraft;\n': 'import net.minecraft.client.Minecraft;\nimport net.minecraft.client.model.geom.builders.UVPair;\n',
+        '        new FluidRenderer(Minecraft.getInstance().getModelManager().getFluidStateModelSet())\n                .tesselate(level, pos, layer -> out, state, state.getFluidState());': '        Minecraft.getInstance().getBlockRenderer().renderLiquid(pos, level, out, state, state.getFluidState());',
+    ],
+    'client/scene/SceneLevel.java': [
+        'import net.minecraft.client.renderer.block.BlockAndTintGetter;\nimport net.minecraft.world.level.CardinalLighting;\n': 'import net.minecraft.world.level.BlockAndTintGetter;\n',
+        'public CardinalLighting cardinalLighting() {\n        return level.cardinalLighting();': 'public float getShade(Direction side, boolean shade) {\n        return level.getShade(side, shade);',
+    ],
+    'engine/UseCounts.java': [
+        'Attunement.id("uses")': 'Attunement.ID + "_uses"',
+    ],
+    'world/Items.java': [
+        'return rest == null ? ItemStack.EMPTY : rest.create();': 'return rest;',
+    ],
+    'event/BreakEvents.java': [
+        'net.neoforged.neoforge.event.level.block.BreakBlockEvent e': 'net.neoforged.neoforge.event.level.BlockEvent.BreakEvent e',
+    ],
+]

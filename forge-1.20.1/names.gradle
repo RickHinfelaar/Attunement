@@ -26,6 +26,7 @@ ext.names = [
     '.stream().map(ResourceLocation::parse)'          : '.stream().map(ResourceLocation::new)',
     'chunk.getExistingData(Attunement.CHARGES).orElse(null)': 'ChunkData.of(chunk)',
     'chunk.getData(Attunement.CHARGES)'               : 'ChunkData.of(chunk)',
+    '.getBlockSnapshot().getState()'                  : '.getBlockSnapshot().getReplacedBlock()',
     '.hasInfiniteMaterials()'                         : '.getAbilities().instabuild',
     'Math.clamp('                                     : 'net.minecraft.util.Mth.clamp(',
 ]

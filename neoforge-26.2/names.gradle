@@ -1,0 +1,7 @@
+// How the code of 26.1.2 becomes that of 26.2, both on NeoForge. Drawing is the same as in 26.3, the rest came later.
+apply from: '../neoforge-26.3/names.gradle'
+
+['attunement/Attunement.java', 'client/scene/Placed.java', 'engine/BlockHost.java', 'engine/Spread.java',
+ 'event/FeedEvents.java'].each { edits.remove(it) }
+edits['client/scene/BlockPainter.java'].remove('pose.mulPose(toCamera)')
+edits['client/scene/SceneView.java'].remove('pose.mulPose(Axis.YP')

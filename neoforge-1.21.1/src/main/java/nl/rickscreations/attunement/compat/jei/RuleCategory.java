@@ -104,7 +104,7 @@ final class RuleCategory extends Page<RulePage> {
                     all.add(new Extra(
                             RecipeIngredientRole.CATALYST,
                             f.spec().toString(),
-                            s -> fluids.forEach(x -> s.addFluidStack(x, 1000)),
+                            s -> fluids.forEach(x -> s.addFluidStack(x)),
                             around));
             }
         }

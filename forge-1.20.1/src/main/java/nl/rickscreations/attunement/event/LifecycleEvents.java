@@ -50,12 +50,6 @@ public final class LifecycleEvents {
     }
 
     @SubscribeEvent
-    static void unloadChunk(ChunkEvent.Unload e) {
-        if (e.getLevel() instanceof ServerLevel l && e.getChunk() instanceof LevelChunk c)
-            LevelCharges.of(l).unload(c);
-    }
-
-    @SubscribeEvent
     static void unloadLevel(LevelEvent.Unload e) {
         if (e.getLevel() instanceof ServerLevel l) LevelCharges.forget(l);
     }

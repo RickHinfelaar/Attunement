@@ -1,5 +1,6 @@
 package nl.rickscreations.attunement.engine;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.objects.Reference2ByteOpenHashMap;
 import net.minecraft.core.BlockPos;
@@ -23,6 +24,16 @@ final class ChangeWatcher {
     private LongOpenHashSet touched = new LongOpenHashSet(), placed = new LongOpenHashSet();
     private final LongOpenHashSet ignored = new LongOpenHashSet();
 
+    /** Announced while the spot was still empty: building tools ask first and place after that. Only counts within one server tick. */
+    private final Long2ObjectOpenHashMap<Placement> announced = new Long2ObjectOpenHashMap<>();
+
+    private int announcedAt;
+
+    /** The block that came after such an announcement. It starts at the end of the tick, when it is still there. */
+    private Long2ObjectOpenHashMap<Arrived> arrived = new Long2ObjectOpenHashMap<>();
+
+    private record Arrived(Placement by, Block block) {}
+
     /** What the rules want with a kind of block, so most changes cost one lookup. */
     private final Reference2ByteOpenHashMap<Block> wanted = new Reference2ByteOpenHashMap<>();
 
@@ -36,12 +47,30 @@ final class ChangeWatcher {
 
     /** @param other false when only the state of the same block changed, such as a furnace that lights up */
     void changed(BlockPos pos, BlockState now, boolean other) {
+        if (other || !announced.isEmpty()) arrive(pos.asLong(), now, other);
         RuleBook book = RuleStore.book();
         boolean players = CommonConfig.MACHINES_ARE_PLAYERS.get();
         if (!book.anyNatural && !book.anyMachine && !players) return;
         if (other && (wants(now, players) & PLACED) != 0) placed.add(pos.asLong());
         // This block or one next to it may be a natural one.
         if (book.anyNatural) touched.add(pos.asLong());
+    }
+
+    /** @param other false for one more layer of snow and the like. That can be what was announced, too. */
+    private void arrive(long pos, BlockState now, boolean other) {
+        // Something else took its place. That was not the player.
+        if (other && !arrived.isEmpty() && arrived.remove(pos) != null) ignored.remove(pos);
+        if (announced.isEmpty()) return;
+        forgetOldAnnouncements();
+        Placement by = announced.remove(pos);
+        if (by != null && !now.isAir()) arrived.put(pos, new Arrived(by, now.getBlock()));
+    }
+
+    /** By the clock of the server, which also runs while the game is frozen. */
+    private void forgetOldAnnouncements() {
+        int tick = charges.level.getServer().getTickCount();
+        if (tick != announcedAt) announced.clear();
+        announcedAt = tick;
     }
 
     private byte wants(BlockState state, boolean players) {
@@ -64,9 +93,29 @@ final class ChangeWatcher {
     /** This one was placed by a player or fake player and is already known. */
     void ignore(BlockPos pos) {
         ignored.add(pos.asLong());
+        announced.remove(pos.asLong());
+        arrived.remove(pos.asLong());
+    }
+
+    /** A player or fake player is about to place something here, later in this tick. */
+    void announce(BlockPos pos, Placement by) {
+        ignored.add(pos.asLong());
+        forgetOldAnnouncements();
+        announced.put(pos.asLong(), by);
     }
 
     void look() {
+        announced.clear();
+        if (!arrived.isEmpty()) {
+            Long2ObjectOpenHashMap<Arrived> now = arrived;
+            arrived = new Long2ObjectOpenHashMap<>();
+            now.forEach((p, a) -> {
+                BlockPos pos = BlockPos.of(p);
+                if (charges.level.isLoaded(pos)
+                        && charges.level.getBlockState(pos).is(a.block())
+                        && charges.get(pos) == null) charges.track(pos, a.by());
+            });
+        }
         if (!placed.isEmpty() || !touched.isEmpty()) {
             LongOpenHashSet isNew = placed, all = touched;
             // Starting one may change others. Those wait for the next tick.

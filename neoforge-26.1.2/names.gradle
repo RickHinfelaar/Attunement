@@ -1,0 +1,320 @@
+// How the code of 1.21.1 becomes that of 26.1.2, both on NeoForge. See gradle/shared-code.gradle.
+
+ext.skip = [
+    'nl/rickscreations/attunement/client/scene/SceneType.java', // The game has one that works on a screen.
+]
+
+// In every file, in this order.
+ext.names = [
+    'ResourceLocation'                               : 'Identifier',
+    'level.random'                                   : 'level.getRandom()',
+    'Direction.getNearest('                          : 'Direction.getApproximateNearest(',
+    'getMainCamera().getPosition()'                  : 'getMainCamera().position()',
+    'BuiltInRegistries.BLOCK.get('                   : 'BuiltInRegistries.BLOCK.getValue(',
+    'BuiltInRegistries.ITEM.get('                    : 'BuiltInRegistries.ITEM.getValue(',
+    'BuiltInRegistries.FLUID.get('                   : 'BuiltInRegistries.FLUID.getValue(',
+    'BuiltInRegistries.ENTITY_TYPE.get('             : 'BuiltInRegistries.ENTITY_TYPE.getValue(',
+    'BuiltInRegistries.SOUND_EVENT.get('             : 'BuiltInRegistries.SOUND_EVENT.getValue(',
+    'registryOrThrow('                               : 'lookupOrThrow(',
+    'getHolderOrThrow('                              : 'getOrThrow(',
+    'dimension().location()'                         : 'dimension().identifier()',
+    'k -> k.location()'                              : 'k -> k.identifier()',
+    'ChunkPos.asLong('                               : 'ChunkPos.pack(',
+    'getPos().toLong()'                              : 'getPos().pack()',
+    'new ChunkPos(BlockPos.of('                      : 'ChunkPos.containing(BlockPos.of(',
+    'setUnsaved(true)'                               : 'markUnsaved()',
+    'new HoverEvent(HoverEvent.Action.SHOW_TEXT, '   : 'new HoverEvent.ShowText(',
+    'new ClickEvent(ClickEvent.Action.RUN_COMMAND, ' : 'new ClickEvent.RunCommand(',
+    'net.minecraft.client.gui.GuiGraphics;'          : 'net.minecraft.client.gui.GuiGraphicsExtractor;',
+    'GuiGraphics g'                                  : 'GuiGraphicsExtractor g',
+    'RecipeIngredientRole.CATALYST'                  : 'RecipeIngredientRole.CRAFTING_STATION',
+    'runtime.getGuiRuntime()'                        : 'runtime',
+]
+
+// In one file. The build fails when 1.21.1 no longer has the text on the left.
+ext.edits = [
+    'attunement/Attunement.java': [
+        'BlockBehaviour.Properties.of()\n                    .mapColor': '() -> BlockBehaviour.Properties.of()\n                    .mapColor',
+        'registerSimpleBlockItem(ATTUNED_STONE, new Item.Properties())': 'registerSimpleBlockItem(ATTUNED_STONE)',
+        'import net.minecraft.world.item.Item;\n': '',
+    ],
+    'attunement/IdNames.java': [
+        'i -> i.getDescription()': 'i -> i.getDefaultInstance().getItemName()',
+    ],
+    'client/ClientCharges.java': ['isSolidRender(level, s.pos)': 'isSolidRender()'],
+    'client/ClientEvents.java': [
+        'static void render(RenderLevelStageEvent e)': 'static void render(RenderLevelStageEvent.AfterOpaqueFeatures e)',
+        '        /** Adds the settings screen to the mod list. */': '        @SubscribeEvent\n        static void pipelines(net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent e) {\n            e.registerPipeline(nl.rickscreations.attunement.client.render.GlowType.PIPELINE);\n        }\n\n        @SubscribeEvent\n        static void pictures(net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent e) {\n            e.register(\n                    nl.rickscreations.attunement.client.scene.ScenePicture.class,\n                    nl.rickscreations.attunement.client.scene.ScenePicture.Painter::new);\n        }\n\n        /** Adds the settings screen to the mod list. */',
+    ],
+    'client/effect/ChargeParticles.java': [
+        'new BlockParticleOption(ParticleTypes.BLOCK, s.to).setPos(s.pos)': 'new BlockParticleOption(ParticleTypes.BLOCK, s.to, s.pos)',
+    ],
+    'client/effect/ChipParticle.java': ['net.minecraft.client.ParticleStatus': 'net.minecraft.server.level.ParticleStatus'],
+    'client/render/BlockMesh.java': [
+        'import net.minecraft.client.renderer.RenderType;\n': 'import net.minecraft.client.renderer.block.ModelBlockRenderer;\nimport net.minecraft.client.renderer.rendertype.RenderType;\nimport net.minecraft.client.renderer.rendertype.RenderTypes;\n',
+        'import net.minecraft.client.renderer.block.BlockRenderDispatcher;\n': '',
+        'import net.minecraft.client.renderer.block.model.BakedQuad;\n': '',
+        'import net.minecraft.client.renderer.texture.OverlayTexture;\n': '',
+        'import net.minecraft.client.resources.model.BakedModel;\n': '',
+        'import net.neoforged.neoforge.client.RenderTypeHelper;\n': '',
+        'import net.neoforged.neoforge.client.model.data.ModelData;\n': '',
+        's.to.isSolidRender(level, s.pos)': 's.to.isSolidRender()',
+        's.old.isSolidRender(level, s.pos)': 's.old.isSolidRender()',
+        'LevelRenderer.getLightColor(level, b, p)': 'LevelRenderer.getLightCoords(LevelRenderer.BrightnessGetter.DEFAULT, level, b, p)',
+        'LevelRenderer.getLightColor(level, s.pos)': 'LevelRenderer.getLightCoords(level, s.pos)',
+        '        BlockRenderDispatcher blocks = Minecraft.getInstance().getBlockRenderer(); ⋯     private static TextureAtlasSprite icon': '''        Minecraft mc = Minecraft.getInstance();
+        boolean solidLeaves = ModelBlockRenderer.forceOpaque(mc.options.cutoutLeaves().get(), state);
+        new ModelBlockRenderer(mc.options.ambientOcclusion().get(), true, mc.getBlockColors())
+                .tesselateBlock(
+                        (x, y, z, quad, look) -> {
+                            var info = quad.materialInfo();
+                            Face f = new Face();
+                            f.type = solidLeaves
+                                    ? RenderTypes.solidMovingBlock()
+                                    : switch (info.layer()) {
+                                        case SOLID -> RenderTypes.solidMovingBlock();
+                                        case CUTOUT -> RenderTypes.cutoutMovingBlock();
+                                        case TRANSLUCENT -> RenderTypes.translucentMovingBlock();
+                                    };
+                            f.sprite = info.sprite();
+                            f.tint = tint(level, state, s.pos, info.tintIndex());
+                            f.nx = quad.direction().getStepX();
+                            f.ny = quad.direction().getStepY();
+                            f.nz = quad.direction().getStepZ();
+                            for (int i = 0; i < 4; i++) {
+                                var p = quad.position(i);
+                                f.x[i] = x + p.x();
+                                f.y[i] = y + p.y();
+                                f.z[i] = z + p.z();
+                                f.u[i] = UVPair.unpackU(quad.packedUV(i));
+                                f.v[i] = UVPair.unpackV(quad.packedUV(i));
+                                int color = ARGB.multiply(look.getColor(i), quad.bakedColors().color(i));
+                                f.r[i] = ARGB.redFloat(color);
+                                f.g[i] = ARGB.greenFloat(color);
+                                f.b[i] = ARGB.blueFloat(color);
+                                int light = look.getLightCoordsWithEmission(i, info.lightEmission());
+                                f.bl[i] = light & 0xFFFF;
+                                f.sl[i] = light >> 16;
+                            }
+                            // Plants stand at an angle, whatever side they are said to be on.
+                            Vector3f way = new Vector3f(quad.position(2))
+                                    .sub(quad.position(0))
+                                    .cross(new Vector3f(quad.position(3)).sub(quad.position(1)));
+                            if (way.lengthSquared() > 1e-8f) {
+                                way.normalize();
+                                f.nx = way.x;
+                                f.ny = way.y;
+                                f.nz = way.z;
+                            }
+                            out.add(f);
+                        },
+                        0,
+                        0,
+                        0,
+                        level,
+                        s.pos,
+                        state,
+                        mc.getModelManager().getBlockStateModelSet().get(state),
+                        state.getSeed(s.pos));
+    }
+
+    /** Biome colour and the like, without the shade that is already in the corners. */
+    private static float[] tint(ClientLevel level, BlockState state, BlockPos pos, int index) {
+        var sources = Minecraft.getInstance().getBlockColors().getTintSources(state);
+        if (index < 0 || index >= sources.size()) return new float[] {1, 1, 1};
+        return Colors.unpack(sources.get(index).colorInWorld(state, level, pos));
+    }
+
+    private static TextureAtlasSprite icon''',
+        '        BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state); ⋯ ModelData.EMPTY));': '''        return Minecraft.getInstance()
+                .getModelManager()
+                .getBlockStateModelSet()
+                .getParticleMaterial(state, level, s.pos)
+                .sprite();''',
+        'RenderType.cutoutMipped()': 'RenderTypes.cutoutMovingBlock()',
+        'RenderType.translucentMovingBlock()': 'RenderTypes.translucentMovingBlock()',
+        'level.getShade(d, true)': 'level.cardinalLighting().byFace(d)',
+        'level.getShade(Direction.getNearest(f.nx, f.ny, f.nz), true)': 'level.cardinalLighting().byFace(Direction.getNearest(f.nx, f.ny, f.nz))',
+        '\n    /** Takes over the faces from the normal block renderer ⋯             return this;\n        }\n    }\n}\n': '}\n',
+        'import net.minecraft.util.RandomSource;\n': 'import net.minecraft.client.model.geom.builders.UVPair;\nimport net.minecraft.util.ARGB;\nimport net.minecraft.util.RandomSource;\nimport org.joml.Vector3f;\n',
+    ],
+    'client/render/ChargeRenderer.java': [
+        'import net.minecraft.client.renderer.RenderType;\n': 'import net.minecraft.client.renderer.rendertype.RenderType;\nimport net.minecraft.client.renderer.rendertype.RenderTypes;\n',
+        'if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES\n                || ClientCharges': 'if (ClientCharges',
+        'e.getCamera().getPosition()': 'e.getLevelRenderState().cameraRenderState.pos',
+        'e.getFrustum()': 'e.getLevelRenderState().cameraRenderState.cullFrustum',
+        'e.getPartialTick()': 'mc.getDeltaTracker()',
+        'RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout(), RenderType.translucentMovingBlock()': 'RenderTypes.solidMovingBlock(), RenderTypes.cutoutMovingBlock(), RenderTypes.translucentMovingBlock()',
+    ],
+    'client/render/Colors.java': [
+        'getPixelRGBA(': 'getPixel(',
+        '{(c & 255) / 255f, (c >> 8 & 255) / 255f, (c >> 16 & 255) / 255f};\n    }\n\n    /** The texture': '{(c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f};\n    }\n\n    /** The texture',
+    ],
+    'client/scene/SceneLevel.java': [
+        'import net.minecraft.world.level.BlockAndTintGetter;\n': 'import net.minecraft.client.renderer.block.BlockAndTintGetter;\nimport net.minecraft.world.level.CardinalLighting;\n',
+        '    @Override\n    public float getShade(Direction d, boolean shade) {\n        return level.getShade(d, shade);': '    @Override\n    public CardinalLighting cardinalLighting() {\n        return level.cardinalLighting();',
+        'getMinBuildHeight()': 'getMinY()',
+        'WallBlock.NORTH_WALL': 'WallBlock.NORTH',
+        'WallBlock.SOUTH_WALL': 'WallBlock.SOUTH',
+        'WallBlock.WEST_WALL': 'WallBlock.WEST',
+        'WallBlock.EAST_WALL': 'WallBlock.EAST',
+    ],
+    'client/scene/SceneView.java': [
+        'import com.mojang.blaze3d.platform.Lighting;\n': '',
+        'import com.mojang.blaze3d.systems.RenderSystem;\n': '',
+        'import net.minecraft.client.renderer.LightTexture;\n': 'import net.minecraft.client.renderer.rendertype.RenderTypes;\n',
+        'import net.minecraft.client.renderer.RenderType;\n': '',
+        'import net.minecraft.Util;': 'import net.minecraft.util.Util;',
+        '        g.flush(); ⋯             Lighting.setupFor3DItems();\n        }\n    }\n\n    private void drawAll(Minecraft mc, Matrix4f at, long time) {\n        Lighting.setupFor3DItems();\n': '''        ScenePicture.add(g, this, time);
+    }
+
+    /** From the middle of the picture. Never throws. */
+    void paint(PoseStack pose, long time) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        try {
+            // The camera counts from the corner.
+            pose.translate(-width / 2f, -height / 2f, 0);
+            drawAll(mc, pose, time);
+        } catch (RuntimeException | LinkageError e) {
+            BlockPainter.restart();
+            Attunement.LOG.debug("Could not draw a recipe scene this time", e);
+        }
+    }
+
+    private void drawAll(Minecraft mc, PoseStack pose, long time) {
+''',
+        '        PoseStack pose = new PoseStack();\n        pose.mulPose(new Matrix4f(at).mul(camera()));': '        pose.mulPose(camera());',
+        't -> t.create(mc.level)': 't -> t.create(mc.level, net.minecraft.world.entity.EntitySpawnReason.LOAD)',
+        '            renderer.setRenderShadow(false); ⋯             pose.popPose();\n        } catch': '            BlockPainter.mob(renderer, mob, pose, upright);\n            pose.popPose();\n        } catch',
+        '            throw e;\n        } finally {\n            renderer.setRenderShadow(true);\n        }': '            throw e;\n        }',
+        'RenderType.debugQuads()': 'RenderTypes.debugQuads()',
+    ],
+    'command/Access.java': [
+        's.source instanceof ServerPlayer p ? may(p, USE)': 'player(s) instanceof ServerPlayer p ? may(p, USE)',
+        's.source instanceof ServerPlayer p && !s.isSilent()': 'player(s) instanceof ServerPlayer p && !s.isSilent()',
+        '    private static boolean may(': '''    /** Who typed it, or null. A command that was told to run as someone else still has the source of who typed it. */
+    static ServerPlayer player(CommandSourceStack s) {
+        // Someone who is still joining is not in the list yet.
+        if (s.getEntity() instanceof ServerPlayer p && p.commandSource() == s.source) return p;
+        if (s.getServer() != null)
+            for (ServerPlayer p : s.getServer().getPlayerList().getPlayers())
+                if (p.commandSource() == s.source) return p;
+        return null;
+    }
+
+    private static boolean may(''',
+        'player.hasPermissions(level())': 'player.permissions().hasPermission(level())',
+        'p.hasPermissions(level())': 'p.permissions().hasPermission(level())',
+        's.hasPermission(level())': 's.permissions().hasPermission(level())',
+        '    private static int level() {\n        return CommonConfig.COMMAND_LEVEL.get();': '    private static net.minecraft.server.permissions.Permission level() {\n        return new net.minecraft.server.permissions.Permission.HasCommandLevel(\n                net.minecraft.server.permissions.PermissionLevel.byId(CommonConfig.COMMAND_LEVEL.get()));',
+    ],
+    'command/Args.java': ['registry.getTagNames().map(t -> t.location())': 'registry.getTags().map(t -> t.key().location())'],
+    'command/ConfigCommand.java': ['ClickEvent.Action.SUGGEST_COMMAND': 'ClickEvent.SuggestCommand::new'],
+    'command/HelpCommand.java': ['ClickEvent.Action.SUGGEST_COMMAND': 'ClickEvent.SuggestCommand::new'],
+    'command/ViewCommands.java': ['ClickEvent.Action.COPY_TO_CLIPBOARD': 'ClickEvent.CopyToClipboard::new'],
+    'command/Say.java': [
+        'ClickEvent.Action.SUGGEST_COMMAND': 'ClickEvent.SuggestCommand::new',
+        'ClickEvent.Action.RUN_COMMAND': 'ClickEvent.RunCommand::new',
+        'ClickEvent.Action action': 'Function<String, ClickEvent> action',
+        'new ClickEvent(action, value)': 'action.apply(value)',
+    ],
+    'compat/jei/SceneWidget.java': [
+        '        g.pose().pushPose();\n        g.pose().translate(0, 0, 200);\n': '        g.nextStratum();\n',
+        '        g.pose().popPose();\n': '',
+        'g.drawCenteredString(Minecraft.getInstance().font, text, view.width() / 2, top + 2, 0xFFFFFF)': 'g.centeredText(Minecraft.getInstance().font, text, view.width() / 2, top + 2, 0xFFFFFFFF)',
+    ],
+    'compat/jei/TextWidget.java': [
+        'g.drawString(': 'g.text(',
+        'Minecraft.getInstance().font.getSplitter().componentStyleAtWidth(lines.get(line), (int) mouseX)': 'styleAt(lines.get(line), mouseX)',
+        '            Component more = style.getHoverEvent().getValue(HoverEvent.Action.SHOW_TEXT);\n            if (more != null) tooltip.add(more);': '            if (style.getHoverEvent() instanceof HoverEvent.ShowText more) tooltip.add(more.value());',
+        '    @Override\n    public void getTooltip(': '''    private static Style styleAt(FormattedCharSequence line, double x) {
+        var font = Minecraft.getInstance().font;
+        Style[] found = {null};
+        float[] at = {0};
+        line.accept((i, style, c) -> {
+            at[0] += font.getSplitter().stringWidth(FormattedCharSequence.codepoint(c, style));
+            if (at[0] <= x) return true;
+            found[0] = style;
+            return false;
+        });
+        return found[0];
+    }
+
+    @Override
+    public void getTooltip(''',
+    ],
+    'engine/BlockHost.java': [
+        'rest = left.getCraftingRemainingItem()': 'rest = Items.rest(left)',
+        'getInt(GameRules.RULE_RANDOMTICKING)': 'get(GameRules.RANDOM_TICK_SPEED)',
+        'import net.minecraft.world.level.GameRules;': 'import net.minecraft.world.level.gamerules.GameRules;',
+        '                        2,\n                        Attunement.ID,': '                        net.minecraft.server.permissions.LevelBasedPermissionSet.GAMEMASTER,\n                        Attunement.ID,',
+        '.getHolder(': '.get(',
+    ],
+    'engine/ChunkCharges.java': [
+        'IAttachmentSerializer<CompoundTag, ChunkCharges>': 'IAttachmentSerializer<ChunkCharges>',
+        'IAttachmentHolder holder, CompoundTag tag, HolderLookup.Provider provider': 'IAttachmentHolder holder, ValueInput tag',
+        'tag.getInt("v")': 'tag.getIntOr("v", 0)',
+        'tag.getLong("time")': 'tag.getLongOr("time", 0)',
+        '                    ListTag list = tag.getList("charges", Tag.TAG_COMPOUND);\n                    for (int i = 0; i < list.size(); i++)\n': '                    for (ValueInput e : tag.childrenListOrEmpty("charges"))\n',
+        '                            CompoundTag e = list.getCompound(i);\n                            if (!e.contains("p", Tag.TAG_LONG)) throw new IllegalArgumentException("no position");\n                            long p = e.getLong("p");\n': '                            long p = e.getLong("p").orElseThrow(() -> new IllegalArgumentException("no position"));\n',
+        'e.getString("d")': 'e.getStringOr("d", "")',
+        '        public CompoundTag write(ChunkCharges c, HolderLookup.Provider provider) {\n            if (c.map.isEmpty()) return null;\n            CompoundTag tag = new CompoundTag();\n': '        public boolean write(ChunkCharges c, ValueOutput tag) {\n            if (c.map.isEmpty()) return false;\n',
+        '            ListTag list = new ListTag();\n': '            ValueOutput.ValueOutputList list = tag.childrenList("charges");\n',
+        '                CompoundTag e = new CompoundTag();\n': '                ValueOutput e = list.addChild();\n',
+        '                list.add(e);\n': '',
+        '            tag.put("charges", list);\n            return tag;': '            return true;',
+        'import net.minecraft.core.HolderLookup;\n': '',
+        'import net.minecraft.nbt.CompoundTag;\nimport net.minecraft.nbt.ListTag;\nimport net.minecraft.nbt.Tag;\n': 'import net.minecraft.world.level.storage.ValueInput;\nimport net.minecraft.world.level.storage.ValueOutput;\n',
+    ],
+    'engine/UseCounts.java': [
+        'import net.minecraft.core.HolderLookup;\n': 'import net.minecraft.world.level.saveddata.SavedDataType;\nimport nl.rickscreations.attunement.Attunement;\n',
+        '    public static UseCounts get(': '    private static final SavedDataType<UseCounts> TYPE = new SavedDataType<>(\n            Attunement.id("uses"),\n            UseCounts::new,\n            CompoundTag.CODEC.xmap(UseCounts::load, u -> u.save(new CompoundTag())));\n\n    public static UseCounts get(',
+        'new Factory<>(UseCounts::new, UseCounts::load), "attunement_uses"': 'TYPE',
+        'CompoundTag tag, HolderLookup.Provider p)': 'CompoundTag tag)',
+        '    @Override\n    public CompoundTag save(': '    private CompoundTag save(',
+        'tag.getCompound("uses")': 'tag.getCompoundOrEmpty("uses")',
+        'tag.getCompound("last")': 'tag.getCompoundOrEmpty("last")',
+        'getAllKeys()': 'keySet()',
+        'n.getInt(k)': 'n.getIntOr(k, 0)',
+        't.getLong(k)': 't.getLongOr(k, 0)',
+        'tag.getList("held", Tag.TAG_COMPOUND)': 'tag.getListOrEmpty("held")',
+        'c.getString("d"), c.getLong("p"), c.getString("k")': 'c.getStringOr("d", ""), c.getLongOr("p", 0), c.getStringOr("k", "")',
+    ],
+    'event/BreakEvents.java': [
+        'BlockEvent.BreakEvent e': 'net.neoforged.neoforge.event.level.block.BreakBlockEvent e',
+        'import net.neoforged.neoforge.event.level.BlockEvent;\n': '',
+        '.nonEmptyItemsCopy()': '.nonEmptyItemCopyStream()',
+    ],
+    'event/FeedEvents.java': ['held.getCraftingRemainingItem()': 'nl.rickscreations.attunement.world.Items.rest(held)'],
+    'event/LifecycleEvents.java': [
+        'AddReloadListenerEvent': 'AddServerReloadListenersEvent',
+        'e.addListener(new RuleStore())': 'e.addListener(Attunement.id("rules"), new RuleStore())',
+    ],
+    'mixin/BlockItemMixin.java': ['.isClientSide &&': '.isClientSide() &&'],
+    'mixin/LevelChunkMixin.java': ['boolean moving': 'int flags'],
+    'mixin/SectionCompilerMixin.java': ['RenderChunkRegion': 'RenderSectionRegion'],
+    'world/BlockView.java': [
+        'BuiltInRegistries.FLUID\n                .get(': 'BuiltInRegistries.FLUID\n                .getValue(',
+        'import net.minecraft.world.level.GameRules;\n': '',
+        'level.getMinBuildHeight()': 'level.getMinY()',
+        'level.getMaxBuildHeight()': '(level.getMaxY() + 1)',
+        'level.getSharedSpawnPos()': 'level.getRespawnData().pos()',
+        'level.getDayTime()': 'level.getDefaultClockTime()',
+        'level.getMoonPhase()': 'level.environmentAttributes()\n                .getValue(net.minecraft.world.attribute.EnvironmentAttributes.MOON_PHASE, pos)\n                .index()',
+        'getDifficulty().getKey()': 'getDifficulty().getSerializedName()',
+        '    private static final Map<String, GameRules.Key<?>> GAME_RULES ⋯ getRule(k).serialize();\n    }\n': '    @Override\n    public String gameRule(String name) {\n        return GameRuleNames.value(level.getGameRules(), name);\n    }\n',
+        'e.getType().is(Tags.of(Registries.ENTITY_TYPE, tag))': 'e.typeHolder().is(Tags.of(Registries.ENTITY_TYPE, tag))',
+    ],
+    'world/Items.java': [
+        '    /** Drops any number': '    /** What stays when it is used up, like the bucket of a lava bucket. */\n    public static ItemStack rest(ItemStack s) {\n        var rest = s.getCraftingRemainder();\n        return rest == null ? ItemStack.EMPTY : rest.create();\n    }\n\n    /** Drops any number',
+    ],
+    'world/PlayerFacts.java': [
+        'p.server.': 'p.level().getServer().',
+        'for (ItemStack s : p.getArmorSlots()) if (Items.matches(s, i)) return true;': 'for (var slot : net.minecraft.world.entity.EquipmentSlotGroup.ARMOR)\n            if (Items.matches(p.getItemBySlot(slot), i)) return true;',
+        'p.getScoreboard()': 'p.level().getScoreboard()',
+    ],
+    'client/scene/Placed.java': [
+        '    @Override\n    public VertexConsumer setNormal(': '    @Override\n    public VertexConsumer setLineWidth(float width) {\n        return this;\n    }\n\n    @Override\n    public VertexConsumer setColor(int color) {\n        return setColor(color >> 16 & 255, color >> 8 & 255, color & 255, color >>> 24);\n    }\n\n    @Override\n    public VertexConsumer setNormal(',
+    ],
+]

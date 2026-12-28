@@ -66,5 +66,12 @@ public abstract class BlockEvent {
         public Entity getEntity() {
             return entity;
         }
+
+        /** What stood there before is not known: here the event always comes after the block. */
+        public Snapshot getBlockSnapshot() {
+            return new Snapshot(null);
+        }
+
+        public record Snapshot(BlockState getState) {}
     }
 }

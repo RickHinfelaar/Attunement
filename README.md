@@ -7,14 +7,22 @@ Place a block and it slowly turns into another one. What it becomes can depend o
 
 ## Download
 
-| Minecraft | Loader | Java | State | File |
-|---|---|---|---|---|
-| 1.21.1 | NeoForge 21.1.200 or newer | 21 | Release | [1.0.0](https://github.com/RickHinfelaar/Attunement/releases/tag/v1.0.0) |
-| 1.21.1 | Fabric, with Fabric API 0.116.0 or newer | 21 | Beta | [1.0.0 beta](https://github.com/RickHinfelaar/Attunement/releases/tag/v1.0.0-beta) |
-| 1.20.1 | Forge 47.1.3 or newer | 17 | Beta | [1.0.0 beta](https://github.com/RickHinfelaar/Attunement/releases/tag/v1.0.0-beta) |
-| 1.20.1 | Fabric, with Fabric API 0.92.2 or newer | 17 | Beta | [1.0.0 beta](https://github.com/RickHinfelaar/Attunement/releases/tag/v1.0.0-beta) |
+| Minecraft | Loader | Java | File |
+|---|---|---|---|
+| 1.21.1 | NeoForge 21.1.200 or newer | 21 | [1.0.2](https://github.com/RickHinfelaar/Attunement/releases/tag/v1.0.2) |
+| 1.21.1 | Fabric, with Fabric API 0.116.0 or newer | 21 | [1.0.2](https://github.com/RickHinfelaar/Attunement/releases/tag/v1.0.2) |
+| 26.3 | NeoForge 26.3.0.119 or newer | 25 | [1.0.2](https://github.com/RickHinfelaar/Attunement/releases/tag/v1.0.2) |
+| 26.3 | Fabric 0.19.3 or newer, with Fabric API 0.170.0 or newer | 25 | [1.0.2](https://github.com/RickHinfelaar/Attunement/releases/tag/v1.0.2) |
+| 26.2 | NeoForge 26.2.0.95 or newer | 25 | [1.0.2](https://github.com/RickHinfelaar/Attunement/releases/tag/v1.0.2) |
+| 26.2 | Fabric 0.18.4 or newer, with Fabric API 0.161.2 or newer | 25 | [1.0.2](https://github.com/RickHinfelaar/Attunement/releases/tag/v1.0.2) |
+| 26.1.2 | NeoForge 26.1.2.130 or newer | 25 | [1.0.2](https://github.com/RickHinfelaar/Attunement/releases/tag/v1.0.2) |
+| 26.1.2 | Fabric 0.18.4 or newer, with Fabric API 0.155.5 or newer | 25 | [1.0.2](https://github.com/RickHinfelaar/Attunement/releases/tag/v1.0.2) |
+| 1.21.11 | NeoForge 21.11.48 or newer | 21 | [1.0.2](https://github.com/RickHinfelaar/Attunement/releases/tag/v1.0.2) |
+| 1.21.11 | Fabric 0.17.3 or newer, with Fabric API 0.141.7 or newer | 21 | [1.0.2](https://github.com/RickHinfelaar/Attunement/releases/tag/v1.0.2) |
+| 1.20.1 | Forge 47.1.3 or newer | 17 | [1.0.2](https://github.com/RickHinfelaar/Attunement/releases/tag/v1.0.2) |
+| 1.20.1 | Fabric, with Fabric API 0.92.2 or newer | 17 | [1.0.2](https://github.com/RickHinfelaar/Attunement/releases/tag/v1.0.2) |
 
-Pick the file for your Minecraft version and loader. Rules work the same in all of them, but 1.20.1 only has the blocks and items of that version. The beta versions pass the same automatic tests on a server, but what you see has had little or no testing by eye. [Tell us](https://github.com/RickHinfelaar/Attunement/issues) if something looks wrong.
+Pick the file for your Minecraft version and loader. Rules work the same in all of them, but 1.20.1 only has the blocks and items of that version. [Tell us](https://github.com/RickHinfelaar/Attunement/issues) if something looks wrong.
 
 ## Quickstart
 

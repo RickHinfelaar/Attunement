@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Sees every block change in a running world: players, pistons, explosions, commands and other mods. World generation does not come through here. */
@@ -28,5 +29,14 @@ abstract class LevelChunkMixin {
                 && level instanceof ServerLevel s
                 && s.getServer().isSameThread())
             LevelCharges.of(s).blockChanged((LevelChunk) (Object) this, pos, cir.getReturnValue(), state);
+    }
+
+    /**
+     * Just before the chunk is saved for the last time. The events for this come after that save. A chunk that is marked as
+     * changed so late can be saved once more, while its light is already being cleared.
+     */
+    @Inject(method = "setLoaded", at = @At("HEAD"))
+    private void attunement$unload(boolean loaded, CallbackInfo ci) {
+        if (!loaded && level instanceof ServerLevel s) LevelCharges.of(s).unload((LevelChunk) (Object) this);
     }
 }

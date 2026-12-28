@@ -12,6 +12,8 @@ import net.minecraft.world.level.Level;
 public final class LightMap {
     private static final Map<BlockGetter, Map<Long, Integer>> LEVELS = Collections.synchronizedMap(new WeakHashMap<>());
 
+    private static final int UNKNOWN = -1;
+
     private LightMap() {}
 
     public static void set(Level level, BlockPos pos, int light) {
@@ -23,6 +25,20 @@ public final class LightMap {
         Integer old = light > 0 ? m.put(pos.asLong(), light) : m.remove(pos.asLong());
         if ((old == null ? 0 : old) != Math.max(0, light))
             level.getChunkSource().getLightEngine().checkBlock(pos);
+    }
+
+    /**
+     * For a chunk that is going away. Asking the light engine to look again would take all daylight out of the chunk,
+     * because by then it cannot find the chunk any more.
+     */
+    public static void unload(Level level, BlockPos pos) {
+        Map<Long, Integer> m = LEVELS.get(level);
+        if (m != null) m.remove(pos.asLong());
+    }
+
+    /** For a chunk that was saved with this light in it, so that the next {@link #set} always looks again. */
+    public static void load(Level level, BlockPos pos) {
+        LEVELS.computeIfAbsent(level, l -> new ConcurrentHashMap<>()).put(pos.asLong(), UNKNOWN);
     }
 
     public static int get(BlockGetter level, long pos) {
