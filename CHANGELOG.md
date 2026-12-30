@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.3
+
+- Formation planes of Applied Energistics 2 and ExtendedAE now start Attunement, like other block placers. So do the placer of Oritech, the builder of RFTools and the drones of PneumaticCraft.
+- `"fake_players": false` now also keeps those machines out.
+- Scaffolding placed by clicking the side of another one now knows what it stands on.
+
 ## 1.0.2
 
 - Minecraft 26.3, 26.2 and 1.21.11, for NeoForge and Fabric.

@@ -291,7 +291,6 @@ ext.edits = [
         'AddReloadListenerEvent': 'AddServerReloadListenersEvent',
         'e.addListener(new RuleStore())': 'e.addListener(Attunement.id("rules"), new RuleStore())',
     ],
-    'mixin/BlockItemMixin.java': ['.isClientSide &&': '.isClientSide() &&'],
     'mixin/LevelChunkMixin.java': ['boolean moving': 'int flags'],
     'mixin/SectionCompilerMixin.java': ['RenderChunkRegion': 'RenderSectionRegion'],
     'world/BlockView.java': [

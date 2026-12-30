@@ -42,6 +42,11 @@ public final class ItemUse {
         return result;
     }
 
+    /** Then the event follows when the item is done. */
+    static boolean isWatching() {
+        return now != null;
+    }
+
     /** Every block that is about to change comes through here. */
     public static void changing(ServerLevel level, BlockPos pos) {
         if (now != null && now.level == level && now.first == null) now.first = pos.immutable();

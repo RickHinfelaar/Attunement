@@ -38,6 +38,7 @@ public final class LifecycleEvents {
     @SubscribeEvent
     static void tick(TickEvent.LevelTickEvent e) {
         if (e.phase != TickEvent.Phase.END || !(e.level instanceof ServerLevel l)) return;
+        PlacementEvents.forgetAll();
         LevelCharges c = LevelCharges.of(l);
         c.tick();
         c.flush();
@@ -62,6 +63,7 @@ public final class LifecycleEvents {
     @SubscribeEvent
     static void stopped(ServerStoppedEvent e) {
         LevelCharges.forgetAll();
+        PlacementEvents.forgetAll();
         RuleEdits.clearUndo();
     }
 

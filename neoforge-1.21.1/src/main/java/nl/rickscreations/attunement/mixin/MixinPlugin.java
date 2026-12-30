@@ -1,5 +1,6 @@
 package nl.rickscreations.attunement.mixin;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import net.neoforged.fml.loading.LoadingModList;
@@ -11,7 +12,14 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 public final class MixinPlugin implements IMixinConfigPlugin {
     @Override
     public List<String> getMixins() {
-        return LoadingModList.get().getModFileById("sodium") == null ? List.of() : List.of("SodiumMeshingMixin");
+        List<String> found = new ArrayList<>();
+        if (isLoaded("sodium")) found.add("SodiumMeshingMixin");
+        if (isLoaded("oritech")) found.add("OritechPlacerMixin");
+        return found;
+    }
+
+    private static boolean isLoaded(String mod) {
+        return LoadingModList.get().getModFileById(mod) != null;
     }
 
     @Override

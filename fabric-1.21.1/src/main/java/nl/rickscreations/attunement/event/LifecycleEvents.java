@@ -60,6 +60,7 @@ public final class LifecycleEvents {
                 server -> server.getAllLevels().forEach(l -> LevelCharges.of(l).beforeStop()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             LevelCharges.forgetAll();
+            PlacementEvents.forgetAll();
             RuleEdits.clearUndo();
         });
         ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register((player, joined) -> {
@@ -85,6 +86,7 @@ public final class LifecycleEvents {
     }
 
     private static void tick(ServerLevel l) {
+        PlacementEvents.forgetAll();
         LevelCharges c = LevelCharges.of(l);
         if (l.tickRateManager().runsNormally()) c.tick();
         c.flush();

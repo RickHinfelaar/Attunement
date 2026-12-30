@@ -94,6 +94,9 @@ ext.edits = [
         'import net.minecraft.core.Direction;\n': '',
         '!EventHooks.onBlockPlace(who, BlockSnapshot.create(level.dimension(), level, pos), Direction.UP)': 'CommonProtection.canPlaceBlock(level, pos, who.getGameProfile(), who)',
     ],
+    'event/PlacementEvents.java': [
+        'level.captureBlockSnapshots': 'ItemUse.isWatching()',
+    ],
     'net/Net.java': [
         'import net.neoforged.neoforge.network.PacketDistributor;\nimport net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;\nimport net.neoforged.neoforge.network.registration.PayloadRegistrar;\n': '',
         'register(RegisterPayloadHandlersEvent e) {\n        PayloadRegistrar r = e.registrar("1");': 'register(Channel r) {',
@@ -105,7 +108,7 @@ ext.edits = [
     ],
     'mixin/MixinPlugin.java': [
         'import net.neoforged.fml.loading.LoadingModList;\n': 'import net.fabricmc.loader.api.FabricLoader;\n',
-        'LoadingModList.get().getModFileById("sodium") == null ? List.of() : List.of("SodiumMeshingMixin")': 'FabricLoader.getInstance().isModLoaded("sodium") ? List.of("SodiumMeshingMixin") : List.of()',
+        'LoadingModList.get().getModFileById(mod) != null': 'FabricLoader.getInstance().isModLoaded(mod)',
     ],
     'mixin/SectionCompilerMixin.java': [
         'Lnet/minecraft/client/renderer/SectionBufferBuilderPack;Ljava/util/List;)': 'Lnet/minecraft/client/renderer/SectionBufferBuilderPack;)',

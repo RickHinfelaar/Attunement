@@ -13,7 +13,6 @@
     "ChunkSerializerMixin",
     "ItemStackMixin",
     "LevelChunkMixin",
-    "PlaceOnWaterMixin",
     "PlayerListMixin"
   ],
   "client": ["SectionCompilerMixin"],

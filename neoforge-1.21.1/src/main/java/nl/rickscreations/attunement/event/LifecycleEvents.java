@@ -33,6 +33,7 @@ public final class LifecycleEvents {
     @SubscribeEvent
     static void tick(LevelTickEvent.Post e) {
         if (!(e.getLevel() instanceof ServerLevel l)) return;
+        PlacementEvents.forgetAll();
         LevelCharges c = LevelCharges.of(l);
         if (l.tickRateManager().runsNormally()) c.tick();
         c.flush();
@@ -57,6 +58,7 @@ public final class LifecycleEvents {
     @SubscribeEvent
     static void stopped(ServerStoppedEvent e) {
         LevelCharges.forgetAll();
+        PlacementEvents.forgetAll();
         RuleEdits.clearUndo();
     }
 
